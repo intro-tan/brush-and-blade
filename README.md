@@ -2,35 +2,52 @@
 
 An eight-character fighting game with original image-generated knights inspired by Klimt, Hokusai, Van Gogh, Mondrian, Rothko, Georgia O’Keeffe, Matisse, and Kandinsky.
 
-**[Play in your browser](https://brush-and-blade.netlify.app)** · [MIT license](LICENSE)
+**[在线试玩英文原版](https://brush-and-blade.netlify.app)** · [MIT license](LICENSE)
 
 ![Klimt, Hokusai, Van Gogh, and O’Keeffe](media/Artist-Knights-preview.png)
 
 [First four knights: GIF](media/Artist-Knights.gif) · [MP4](media/Artist-Knights.mp4)
 [Rothko, Mondrian, Matisse, and Kandinsky: GIF](media/Artist-Knights-II.gif) · [MP4](media/Artist-Knights-II.mp4)
 
-## Play
+## 玩法与操作
 
-Choose your knight, choose an opponent, and enter the arena. Solo duel has an AI opponent; Gallery run takes you through the other seven knights; Local duel supports two players on one keyboard; Watch AI runs a computer-controlled match. Win two rounds to win a match. Easy, Standard, and Hard change the opponent’s defensive decisions and pace.
+开场会自动演示电脑对战。点「我方骑士」选择角色，再点「对手」选择对阵角色，最后点「开始对战」。每场先赢两回合者获胜。
 
-Player one: A/D move, J light, K heavy, L special, S guard, Space dodge. Player two: arrows move, Down guard, 1/2/3 attacks, 0 dodge. Escape pauses. Touch controls are available on small screens. A direction plus dodge chooses the dodge direction; without a direction you dodge forward.
+- **单人对决**　与电脑交手，简单、标准、困难三档会影响对手的防御选择和战斗节奏。
+- **画廊闯关**　依次挑战另外七名骑士。每场恢复全部生命值，落败可以重试当前关卡。
+- **本地双人**　两人共用一把键盘对战。
+- **电脑观战**　选择双方骑士，观看电脑自动对战。
 
-## Combat
+手机上用左手控制方向和闪避，右手控制防御与攻击。按住方向再点闪避可指定方向，直接点闪避则向前闪避。点「暂停」可中断对战。
 
-Every attack has a wind-up, active period, and recovery. The smaller bars below health show stamina and guard. Attacks and dodges spend stamina; moving or resting restores it. Holding guard drains stamina and incoming attacks weaken guard. A freshly raised guard can parry a hit. A broken guard briefly stuns its owner. Heavy swings from Rothko and Van Gogh resist interruption after their earliest wind-up but still take damage. Dodges briefly avoid hits. Short input buffering catches quick attack taps.
-
-Special attacks cost 60 meter. You start with one ready. Landing hits and defending refill the meter.
-
-| Knight | Special | Counterplay |
+| 动作 | 玩家一 | 玩家二 |
 |---|---|---|
-| Klimt | Mosaic rush — a shield charge with flying gold tiles | Guard can break; dodge and punish recovery |
-| Hokusai | Great wave — a curling traveling wave | Block or time a dodge through the crest |
-| Van Gogh | Sunflower wheel — a wide starry sweep | Wait out its slow recovery |
-| Mondrian | Red line — a fast straight dash slash | Guard its approach, then respond |
-| Rothko | Colorfield — a delayed, lingering rectangular field | Leave the marked space before it settles |
-| O’Keeffe | Desert bloom — a briefly evasive lunge with petals | Keep range and punish recovery |
-| Matisse | Cutout flurry — a leaping crossed-blade cut | Use reach to keep the dancer outside |
-| Kandinsky | Composition — orbiting circles that return | Account for both the outward and return passes |
+| 左右移动 | A / D | ← / → |
+| 轻击 | J | 1 |
+| 重击 | K | 2 |
+| 必杀技 | L | 3 |
+| 防御 / 弹反 | S | ↓ |
+| 闪避 | 空格键 | 0 |
+| 暂停 / 继续 | Esc | Esc |
+
+## 对战技巧
+
+每招分为起手、判定生效和收招三个阶段。游戏会短暂缓存快速按下的攻击指令。生命条下的两条细条分别显示体力和防御值。攻击、闪避和持续防御都会消耗体力，移动或休息时可恢复体力。
+
+按住防御可以格挡，在攻击命中前一刻按下可以弹反。连续格挡会消耗防御值，破防后会短暂眩晕。梵高和罗斯科在重击蓄力后段有霸体，此时受伤也能继续出招。闪避有短暂的无敌时间。
+
+开局能量够放一次必杀技。每次消耗 60 点能量，命中和防御可以补充能量。
+
+| 骑士 | 必杀技 | 应对方法 |
+|---|---|---|
+| 克里姆特 | 碎金冲锋，举盾冲撞 | 容易破防，闪避后趁收招反击 |
+| 葛饰北斋 | 神奈川巨浪，沿地面推进 | 格挡或闪避穿过浪头 |
+| 梵高 | 向日葵之轮，大范围横扫 | 等挥击结束后反击 |
+| 蒙德里安 | 赤线突袭，快速直线突进 | 先挡住突进再出手 |
+| 罗斯科 | 灼热色域，延迟生效并持续一段时间 | 在色域成形前离开标记区域 |
+| 欧姬芙 | 沙漠绽放，突刺时短暂无敌 | 拉开距离，等收招时反击 |
+| 马蒂斯 | 飞叶乱舞，跃起交叉斩击 | 利用攻击距离阻止对方近身 |
+| 康定斯基 | 回旋构图，圆环飞出后折返 | 留意去程和回程的两次攻击 |
 
 ## Run locally
 

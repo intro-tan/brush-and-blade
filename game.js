@@ -7,16 +7,21 @@ const ids=Object.keys(ROSTER),images={},portraits={},keys=new Set(),touch=new Se
 let match=createMatch('rothko','okeeffe',{mode:'watch'}),selection=['rothko','okeeffe'],selectSide=0,paused=false,loaded=false,last=0,eventCursor=-1,particles=[],flourishes=[],texts=[],shake=0,flash=0,specialBanner=null,soundOn=false,audioContext=null,run=null,attract=true,resultShown=false,matchDelay=0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage=new Image();stage.src='assets/gallery.webp';
-const FX_DESCRIPTION={
- klimt:'A shield rush scatters gold mosaics. Excellent against guard; punish the recovery.',
- hokusai:'A curling wave travels across the floor. Guard it or dodge through it.',
- vangogh:'A broad starry wheel sweeps the space ahead. Strong reach, slow recovery.',
- mondrian:'A red line cuts straight through the gap. Quick entry, short reach.',
- rothko:'A color field lingers ahead and crushes guard. Retreat before it settles.',
- okeeffe:'A briefly evasive lunge opens into a crimson bloom. Catch its recovery.',
- matisse:'A low-cost leaping cut throws leaves into the air. Keep the dancer at range.',
- kandinsky:'Orbiting circles fly out and return. Guard both passes or change your distance.'
+const FX_DESCRIPTION = {
+  klimt: '举盾冲锋，碎金飞溅。破防能力强，收招时容易被反击。',
+  hokusai: '沿地面推出巨浪。可以格挡，也可以闪避穿过浪头。',
+  vangogh: '挥出星光环绕的大回旋，范围广，收招慢。',
+  mondrian: '沿直线快速突进斩击，起手快，攻击距离较短。',
+  rothko: '在前方展开持续破防的色域，趁它成形前后撤。',
+  okeeffe: '突刺时短暂无敌，随后绽开红花。抓住收招时机反击。',
+  matisse: '跃起挥斩，飞叶四散，体力消耗低。保持距离，提防近身。',
+  kandinsky: '圆环飞出后还会折返。注意两次格挡，或拉开距离。'
 };
+const stateNames = {
+  idle: '待机', walk: '移动', guard: '防御', dodge: '闪避', hurt: '受击',
+  ko: '倒地', light: '轻击', heavy: '重击', special: '必杀技'
+};
+const phaseNames = {intro: '准备', fight: '交战中', roundover: '回合结束', matchover: '对战结束'};
 function createCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 // The generated sheets keep their original opaque pixels. The game renderer keys
 // only border-connected plum backdrop pixels; enclosed dark armor remains intact.
@@ -56,7 +61,7 @@ function sfx(type){
 function buildRoster(){
  $('roster').replaceChildren();
  for(const id of ids){
-  const b=document.createElement('button');b.dataset.fighter=id;b.style.setProperty('--artist',ROSTER[id].color);b.setAttribute('aria-label','Choose '+ROSTER[id].name);b.innerHTML='<canvas width="220" height="200" aria-hidden="true"></canvas><span class="name">'+ROSTER[id].name+'</span><span class="marker"></span>';
+  const b=document.createElement('button');b.dataset.fighter=id;b.style.setProperty('--artist',ROSTER[id].color);b.setAttribute('aria-label','选择'+ROSTER[id].name);b.innerHTML='<canvas width="220" height="200" aria-hidden="true"></canvas><span class="name">'+ROSTER[id].name+'</span><span class="marker"></span>';
   const c=b.querySelector('canvas'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
   const r=SPRITES[id].frames[0],s=.70;g.drawImage(images[id][0],110-r.ax*s,197-r.ay*s,r.w*s,r.h*s);
   b.onclick=()=>{selection[selectSide]=id;updateSelection();tone(440+ids.indexOf(id)*40,.1,'triangle',.035);};$('roster').append(b);
@@ -67,14 +72,14 @@ function updateSelection(){
  $('chooseLeft').classList.toggle('selected',selectSide===0);$('chooseRight').classList.toggle('selected',selectSide===1);
  for(const b of $('roster').children){const id=b.dataset.fighter;b.classList.toggle('selected',selection[selectSide]===id);b.setAttribute('aria-pressed',String(selection[selectSide]===id));b.querySelector('.marker').textContent=selection[0]===id&&selection[1]===id?'1 / 2':selection[0]===id?'1':selection[1]===id?'2':'';}
  const f=ROSTER[selection[selectSide]];$('fighterTitle').textContent=f.title;$('fighterStyle').textContent=FX_DESCRIPTION[selection[selectSide]];
- $('moveNames').innerHTML=['light','heavy','special'].map((k,i)=>'<div title="'+(k==='special'?FX_DESCRIPTION[selection[selectSide]]:f[k].damage+' damage · '+f[k].range+' reach')+'"><small>'+['J · LIGHT','K · HEAVY','L · SPECIAL'][i]+'</small><b>'+f[k].name+'</b></div>').join('');
+ $('moveNames').innerHTML=['light','heavy','special'].map((k,i)=>'<div title="'+(k==='special'?FX_DESCRIPTION[selection[selectSide]]:f[k].damage+' 伤害 · 攻击距离 '+f[k].range)+'"><small>'+['J · 轻击','K · 重击','L · 必杀技'][i]+'</small><b>'+f[k].name+'</b></div>').join('');
  $('chooseRight').disabled=$('modeSelect').value==='arcade';
 }
 function resetMatch(mode,first=selection[0],second=selection[1]){
  match=createMatch(first,second,{mode:mode==='arcade'?'play':mode,seed:Math.floor(Math.random()*1e8),difficulty:$('difficultySelect').value});
  eventCursor=-1;paused=false;resultShown=false;particles=[];flourishes=[];texts=[];specialBanner=null;shake=0;flash=0;matchDelay=0;
- $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML='Pause <kbd>Esc</kbd>';keys.clear();touch.clear();
- $('announcement').textContent=ROSTER[first].name+' versus '+ROSTER[second].name+'.';
+ $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML='暂停 <kbd>Esc</kbd>';keys.clear();touch.clear();
+ $('announcement').textContent=ROSTER[first].name+' 对阵 '+ROSTER[second].name+'。';
  updateLegend();canvas.focus({preventScroll:true});
 }
 function start(){
@@ -82,13 +87,20 @@ function start(){
  if(mode==='arcade'){const opponents=ids.filter(id=>id!==selection[0]);for(let i=opponents.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opponents[i],opponents[j]]=[opponents[j],opponents[i]];}run={knight:selection[0],opponents,index:0};resetMatch('play',run.knight,run.opponents[0]);}
  else resetMatch(mode);
 }
-function updateLegend(){
- if(match.mode==='watch')$('controlLegend').innerHTML='<span>Watching AI opponents. Choose your knight and enter the arena to take control.</span>';
- else if(match.mode==='local')$('controlLegend').innerHTML='<span>P1: A/D · J/K/L · S guard · Space dodge</span><span>P2: ←/→ · 1/2/3 · ↓ guard · 0 dodge</span>';
- else $('controlLegend').innerHTML='<span><kbd>A</kbd><kbd>D</kbd> move</span><span><kbd>J</kbd> light</span><span><kbd>K</kbd> heavy</span><span><kbd>L</kbd> special</span><span><kbd>S</kbd> guard / tap to parry</span><span><kbd>Space</kbd> dodge</span>';
+const soloLegend = $('controlLegend').innerHTML;
+function updateLegend() {
+  const legend = $('controlLegend');
+  if (match.mode === 'watch') {
+    legend.textContent = '正在观看电脑对战。切换至单人对决，选好骑士后点「开始对战」。';
+  } else if (match.mode === 'local') {
+    legend.innerHTML = '<span>玩家一　A/D 移动 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>' +
+      '<span>玩家二　←/→ 移动 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>';
+  } else {
+    legend.innerHTML = soloLegend;
+  }
  $('touchControls').style.opacity=match.mode==='watch'?'.45':'1';
 }
-function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?'Resume <kbd>Esc</kbd>':'Pause <kbd>Esc</kbd>';keys.clear();touch.clear();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
+function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?'继续 <kbd>Esc</kbd>':'暂停 <kbd>Esc</kbd>';keys.clear();touch.clear();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
 function input(side){
  const down=k=>keys.has(k)||(buffered.get(k)||0)>performance.now();
  const tap=k=>touch.has(k)||(touchBuffered.get(k)||0)>performance.now();
@@ -98,18 +110,42 @@ function input(side){
 function burst(x,y,color,n=18,power=160){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=power*(.3+Math.random());particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:.35+Math.random()*.3,max:.65,size:2+Math.random()*5,color});}}
 function handleEvents(){
  for(const e of match.events){if(e.id<=eventCursor)continue;eventCursor=e.id;sfx(e.type);
-  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284,text:e.combo+' HITS',color:ROSTER[f.id].color,life:.8});}
-  if(e.type==='block'||e.type==='parry'){burst(e.x,390,e.type==='parry'?'#fff6d0':'#b2d2de',20,180);texts.push({x:e.x,y:310,text:e.type==='parry'?'PARRY':'BLOCK',color:e.type==='parry'?'#ffe4a5':'#b1cfdf',life:.55});match.fighters[e.side].blockVisual=.15;}
-  if(e.type==='guardbreak'){burst(e.x,400,'#eab17d',38,210);texts.push({x:e.x,y:285,text:'GUARD BROKEN',color:'#f4a576',life:1});shake=8;}
+  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284,text:e.combo+' 连击',color:ROSTER[f.id].color,life:.8});}
+  if(e.type==='block'||e.type==='parry'){burst(e.x,390,e.type==='parry'?'#fff6d0':'#b2d2de',20,180);texts.push({x:e.x,y:310,text:e.type==='parry'?'弹反':'格挡',color:e.type==='parry'?'#ffe4a5':'#b1cfdf',life:.55});match.fighters[e.side].blockVisual=.15;}
+  if(e.type==='guardbreak'){burst(e.x,400,'#eab17d',38,210);texts.push({x:e.x,y:285,text:'破防',color:'#f4a576',life:1});shake=8;}
   if(e.type==='special'){specialBanner={name:ROSTER[e.artist].special.name,artist:ROSTER[e.artist].name,color:ROSTER[e.artist].color,side:e.side,life:1.1};flourishes.push({id:e.artist,x:e.x,face:e.face,age:0,life:.7});shake=4;}
   if(e.type==='matchover'&&!attract)showResult();
  }
 }
 function showResult(){
- resultShown=true;const winner=match.winner;const won=winner===0;let title=winner===-1?'A draw':ROSTER[match.fighters[winner].id].name+' wins';let detail='';let label='Fight again';
- if(run){if(won){title=run.index===6?'The gallery is yours.':'Room '+(run.index+1)+' cleared.';detail=run.index===6?'Seven opponents defeated with '+ROSTER[run.knight].name+'.':ROSTER[run.opponents[run.index+1]].name+' waits in the next room.';label=run.index===6?'New gallery run':'Next opponent';}else{title='Stopped by '+ROSTER[match.fighters[1].id].name;detail='Retry room '+(run.index+1)+' with full health.';label='Try this opponent again';}}
- else detail=match.mode==='watch'?'Choose another pairing, or enter the arena yourself.':won?'A well-placed brushstroke. Another duel?':'Watch the wind-up. Guard, create space, then answer.';
- $('resultTitle').textContent=title;$('resultDetail').textContent=detail;$('rematchButton').textContent=label;$('resultEyebrow').textContent=run?'GALLERY RUN · '+(run.index+1)+' / 7':'MATCH COMPLETE';
+  resultShown = true;
+  const won = match.winner === 0;
+  let title = match.winner === -1 ? '平局' : ROSTER[match.fighters[match.winner].id].name + '获胜';
+  let detail = '';
+  let label = '再战一场';
+  if (run) {
+    const room = run.index + 1;
+    if (!won) {
+      title = '挑战失败';
+      detail = `恢复全部生命值，重新挑战第 ${room} 关的${ROSTER[match.fighters[1].id].name}。`;
+      label = '重新挑战';
+    } else if (room === run.opponents.length) {
+      title = '画廊通关';
+      detail = `你用${ROSTER[run.knight].name}击败了全部七名对手！`;
+      label = '再次闯关';
+    } else {
+      title = `第 ${room} 关胜利`;
+      detail = `下一位对手是${ROSTER[run.opponents[room]].name}。`;
+      label = '进入下一关';
+    }
+  } else if (match.mode === 'watch') {
+    detail = '可以更换对阵组合，或切换模式亲自上场。';
+  } else if (match.mode === 'local') {
+    detail = match.wins.join(' 比 ');
+  } else {
+    detail = won ? '时机抓得漂亮！再来一场吗？' : '看准对手的起手动作，先防御，拉开距离再反击。';
+  }
+ $('resultTitle').textContent=title;$('resultDetail').textContent=detail;$('rematchButton').textContent=label;$('resultEyebrow').textContent=run?'画廊闯关 · '+(run.index+1)+' / 7':'对战结束';
  setTimeout(()=>{if(resultShown&&match.phase==='matchover'){$('result').hidden=false;$('rematchButton').focus({preventScroll:true});}},950);
  $('announcement').textContent=title;
 }
@@ -165,19 +201,22 @@ function render(dt){
  for(const p of match.projectiles){if(p.kind==='hokusai')paintWave(p.x,438,p.face,p.age);else paintCircles(p);}
  for(const f of flourishes){f.age+=dt;f.life-=dt;paintFlourish(f);}flourishes=flourishes.filter(f=>f.life>0);
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*230;p.life-=dt;ctx.globalAlpha=clamp(p.life/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}particles=particles.filter(p=>p.life>0);ctx.globalAlpha=1;
- for(const text of texts){text.life-=dt;text.y-=dt*28;ctx.globalAlpha=clamp(text.life*3,0,1);ctx.fillStyle=text.color;ctx.textAlign='center';ctx.font=/^\d+$/.test(text.text)?'bold 25px Georgia':'bold 15px Arial';ctx.shadowBlur=6;ctx.shadowColor='#000';ctx.fillText(text.text,text.x,text.y);ctx.shadowBlur=0;}texts=texts.filter(p=>p.life>0);ctx.globalAlpha=1;
- if(specialBanner){specialBanner.life-=dt;ctx.globalAlpha=Math.min(1,specialBanner.life*3);ctx.textAlign=specialBanner.side===0?'left':'right';ctx.fillStyle=specialBanner.color;ctx.font='italic 28px Georgia';ctx.fillText(specialBanner.name,specialBanner.side===0?65:1215,194);ctx.font='10px Consolas';ctx.fillStyle='#f0e3cb';ctx.fillText(specialBanner.artist.toUpperCase(),specialBanner.side===0?66:1214,214);ctx.globalAlpha=1;if(specialBanner.life<=0)specialBanner=null;}
+ for(const text of texts){text.life-=dt;text.y-=dt*28;ctx.globalAlpha=clamp(text.life*3,0,1);ctx.fillStyle=text.color;ctx.textAlign='center';ctx.font=/^\d+$/.test(text.text)?'bold 25px Georgia':'bold 26px sans-serif';ctx.shadowBlur=6;ctx.shadowColor='#000';ctx.fillText(text.text,text.x,text.y);ctx.shadowBlur=0;}texts=texts.filter(p=>p.life>0);ctx.globalAlpha=1;
+ if(specialBanner){specialBanner.life-=dt;ctx.globalAlpha=Math.min(1,specialBanner.life*3);ctx.textAlign=specialBanner.side===0?'left':'right';ctx.fillStyle=specialBanner.color;ctx.font='bold 32px serif';ctx.fillText(specialBanner.name,specialBanner.side===0?65:1215,194);ctx.font='20px sans-serif';ctx.fillStyle='#f0e3cb';ctx.fillText(specialBanner.artist.toUpperCase(),specialBanner.side===0?66:1214,214);ctx.globalAlpha=1;if(specialBanner.life<=0)specialBanner=null;}
  if(match.phase==='intro'||match.phase==='roundover'){
-  const label=match.phase==='intro'?(match.phaseTime>.45?'Round '+match.round:'Fight'):match.roundWinner===-1?'Draw':ROSTER[match.fighters[match.roundWinner].id].name+' takes the round';
+  const label=match.phase==='intro'?(match.phaseTime>.45?'第 '+match.round+' 回合':'开战'):match.roundWinner===-1?'平局':ROSTER[match.fighters[match.roundWinner].id].name+'赢得本回合';
   ctx.textAlign='center';ctx.fillStyle='#16101c99';ctx.fillRect(0,241,1280,93);ctx.fillStyle='#f3e2be';ctx.font=match.phase==='intro'?'italic 56px Georgia':'italic 40px Georgia';ctx.fillText(label,640,302);
  }
  if(flash>0&&!reduceMotion){ctx.globalAlpha=flash*1.5;ctx.fillStyle='#f4d08a';ctx.fillRect(0,0,1280,620);ctx.globalAlpha=1;flash-=dt;}
  ctx.restore();updateHud();
 }
 function updateHud(){
- canvas.setAttribute('aria-label',match.fighters.map((f,i)=>'Player '+(i+1)+': '+ROSTER[f.id].name+', '+Math.ceil(f.hp)+' health, '+f.state).join('. ')+'. Round '+match.round+'. '+match.phase+'.');
- match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+' · READY':c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
- $('clock').textContent=Math.ceil(match.time);$('roundLabel').textContent='ROUND '+match.round;$('modeLabel').textContent=run?'ROOM '+(run.index+1)+' / 7':attract?'EXHIBITION':match.mode==='watch'?'AI DUEL':match.mode==='local'?'LOCAL DUEL':'SOLO DUEL';
+  const players = match.fighters.map((fighter, index) =>
+    `玩家${index + 1}，${ROSTER[fighter.id].name}，生命值${Math.ceil(fighter.hp)}，${stateNames[fighter.state]}`
+  );
+  canvas.setAttribute('aria-label', `${players.join('。')}。第 ${match.round} 回合，${phaseNames[match.phase]}。`);
+ match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+' · 就绪':c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
+ $('clock').textContent=Math.ceil(match.time);$('roundLabel').textContent='第 '+match.round+' 回合';$('modeLabel').textContent=run?'第 '+(run.index+1)+' 关':attract?'演示对战':match.mode==='watch'?'电脑对战':match.mode==='local'?'本地双人':'单人对决';
 }
 function loop(now){
  const dt=Math.min((now-last)/1000||.016,.04);last=now;
@@ -196,9 +235,9 @@ $('pauseButton').onclick=()=>pause();$('resumeButton').onclick=()=>pause(false);
 $('rosterButton').onclick=()=>{$('result').hidden=true;resultShown=false;$('roster').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'});$('roster').querySelector('button').focus({preventScroll:true});};
 $('helpButton').onclick=()=>{keys.clear();touch.clear();$('helpDialog').showModal();};$('closeHelp').onclick=()=>$('helpDialog').close();
 $('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
-$('soundButton').onclick=()=>{soundOn=!soundOn;$('soundButton').textContent=soundOn?'Sound on':'Sound off';$('soundButton').setAttribute('aria-pressed',String(soundOn));if(soundOn){audio();tone(660,.15,'sine',.03);}};
+$('soundButton').onclick=()=>{soundOn=!soundOn;$('soundButton').textContent=soundOn?'音效开':'音效关';$('soundButton').setAttribute('aria-pressed',String(soundOn));if(soundOn){audio();tone(660,.15,'sine',.03);}};
 $('fullscreenButton').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('game').requestFullscreen?.();};
 // Read-only state is useful for accessibility and automated validation.
 window.BrushBlade={getState:()=>({loaded,paused,selection:[...selection],mode:match.mode,phase:match.phase,round:match.round,wins:[...match.wins],time:match.time,fighters:match.fighters.map(f=>({...f,move:f.move?{...f.move}:null})),projectiles:match.projectiles.map(p=>({...p})),fields:match.fields.map(f=>({...f})),events:match.events.map(e=>({...e})),run:run?{...run}:null}),getRoster:()=>ROSTER};
-updateLegend();load().catch(e=>{$('loading').textContent='A painting could not load. Please refresh to try again.';console.error(e);});
+updateLegend();load().catch(e=>{$('loading').textContent='画面加载失败，请刷新重试。';console.error(e);});
 })();

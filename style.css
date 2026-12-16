@@ -4,3 +4,40 @@
 @media(max-width:700px){#game{padding:0 10px}.masthead{height:58px}.wordmark{font-size:25px}.masthead nav{gap:0}.masthead nav button{font-size:10px;padding:7px}#fullscreenButton{display:none}.arena-wrap{margin-top:10px}.match-hud{top:5%;grid-template-columns:1fr 64px 1fr}.fighter-label{margin-bottom:4px}.fighter-label strong{font-size:12px}.fighter-label span{font-size:10px;letter-spacing:1px}.health-track{height:9px;padding:1px}.minor-bars{margin-top:3px;gap:2px}.minor-bars>span{height:2px}.meter{height:9px;margin-top:4px;width:75%}.meter span{font-size:5px;letter-spacing:0;padding-left:3px}.round-clock strong{font-size:28px}.round-clock>span{font-size:6px;letter-spacing:1px}.round-clock small{font-size:5px;letter-spacing:1px;margin-top:2px}.arena-bottom{bottom:5px}.arena-bottom>span{font-size:5px;letter-spacing:1px}.arena-bottom button{font-size:9px}.arena-bottom kbd{display:none}.bench{margin-top:14px}.bench-top{align-items:stretch;flex-direction:column;gap:10px}.select-side>span{font-size:9px}.select-side button{font-size:11px}.match-options{justify-content:space-between}.match-options select{flex:1;min-width:0;max-width:none;font-size:11px}.primary{font-size:11px;padding:10px}.primary span{margin-left:5px}.roster{grid-template-columns:repeat(4,1fr);gap:6px}.roster button{height:92px}.roster .name{font-size:12px}.fighter-notes{align-items:flex-start;flex-direction:column;gap:13px;padding-bottom:16px}.move-names{width:100%;justify-content:space-between;gap:8px}.move-names b{font-size:10px}.move-names small{font-size:8px}footer{font-size:9px;flex-direction:column}#controlLegend{gap:9px;line-height:1.8}.result h1{font-size:32px}.result p{font-size:11px;margin:6px 0}.result>p:first-child{font-size:8px}.result>div{margin-top:8px}.result{padding:12px}.result button{font-size:10px;padding:8px}.touch-controls{display:flex;justify-content:space-between;gap:8px;padding-top:12px}.touch-controls>div{display:flex;gap:5px}.touch-controls button{font-size:10px;min-width:40px;min-height:44px;padding:7px;touch-action:none;user-select:none;-webkit-user-select:none}.touch-controls .touch-special{color:var(--gold);border-color:#a68a59}.touch-controls button.pressed{background:#746045}dialog{padding:25px}dialog h2{font-size:27px}}
 @media(pointer:coarse) and (min-width:701px){.touch-controls{display:flex;justify-content:space-between;margin-top:12px}.touch-controls button{touch-action:none;min-height:50px;margin-right:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 简体中文排版 */
+:root { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+.wordmark, .fighter-label strong, .result h1, .roster .name, dialog h2 {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  letter-spacing: .03em;
+}
+.wordmark i { font-style: normal; }
+dialog { max-height: 90dvh; overflow: auto; }
+dialog h2 { margin: .5em 0; }
+dialog p { font-size: 15px; line-height: 1.75; }
+dialog table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+dialog th { color: var(--gold); }
+dialog td, dialog th { padding: 5px 0; border-bottom: 1px solid var(--rule); }
+#controlLegend { flex-wrap: wrap; }
+.match-options select, .select-side button, .primary { white-space: nowrap; }
+.move-names b { white-space: nowrap; }
+.fighter-notes span, .move-names small, footer { font-size: 12px; }
+.round-clock > span, .round-clock small, .meter span { letter-spacing: 0; font-size: 11px; }
+@media (max-width: 700px) {
+  .masthead nav button, .select-side button, .match-options select, .primary { font-size: 13px; }
+  .match-options { gap: 5px; }
+  .match-options select { padding: 8px 4px; }
+  .touch-controls { gap: 6px; }
+  .touch-controls > div { flex: 3; gap: 4px; }
+  .touch-controls .touch-actions { flex: 4; }
+  .touch-controls button { flex: 1; min-width: 0; padding: 4px 0; font-size: 13px; white-space: nowrap; }
+  .roster .name { padding-inline: 4px; font-size: 13px; }
+  .meter { height: 13px; width: 92%; }
+  .meter span, .round-clock > span, .round-clock small, .arena-bottom > span { font-size: 9px; letter-spacing: 0; }
+  .arena-bottom button, .move-names b { font-size: 12px; }
+  .result { padding: 4px; }
+  .result h1 { font-size: clamp(21px, 6vw, 32px); margin: 2px 0; }
+  .result p, .result > p:first-child { font-size: 12px; margin: 2px 0; letter-spacing: 0; }
+  .result > div { margin-top: 4px; }
+  .result button { padding: 6px 12px; font-size: 12px; }
+}

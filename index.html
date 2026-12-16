@@ -1,26 +1,50 @@
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#14121a"><meta name="description" content="Eight painters become eight pixel-art knights. Play a duel, face the whole gallery, or watch them fight."><title>Brush & Blade — The Painted Tournament</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#14121a"><meta name="description" content="八位画家化身像素骑士，在夜色画廊中单挑、闯关或观战。"><title>画笔与利刃 · 画廊比武大会</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
 <body>
 <main id="game">
-  <header class="masthead"><div class="wordmark">Brush <i>&</i> Blade <span>THE PAINTED TOURNAMENT</span></div><nav aria-label="Game options"><button id="helpButton" aria-label="How to play">How to play</button><button id="soundButton" aria-pressed="false">Sound off</button><button id="fullscreenButton" aria-label="Toggle fullscreen">⛶</button></nav></header>
-  <section class="arena-wrap" aria-label="Fighting arena">
-    <canvas id="arena" width="1280" height="620" tabindex="0" aria-label="Brush and Blade arena. Controls are listed below the arena."></canvas>
-    <div id="loading" class="loading">Hanging the paintings… <span id="loadCount">0 / 8</span></div>
-    <div class="match-hud" aria-hidden="true"><div class="health left"><div class="fighter-label"><strong id="leftName">KLIMT</strong><span id="leftScore">○ ○</span></div><div class="health-track"><div id="leftHP"></div></div><div class="minor-bars"><span class="stamina"><i id="leftStamina"></i></span><span class="guard"><i id="leftGuard"></i></span></div><div class="meter"><i id="leftMeter"></i><span id="leftSpecial">MOSAIC RUSH</span></div></div><div class="round-clock"><span id="roundLabel">ROUND 1</span><strong id="clock">75</strong><small id="modeLabel">EXHIBITION</small></div><div class="health right"><div class="fighter-label"><strong id="rightName">HOKUSAI</strong><span id="rightScore">○ ○</span></div><div class="health-track"><div id="rightHP"></div></div><div class="minor-bars"><span class="stamina"><i id="rightStamina"></i></span><span class="guard"><i id="rightGuard"></i></span></div><div class="meter"><i id="rightMeter"></i><span id="rightSpecial">GREAT WAVE</span></div></div></div>
-    <div id="result" class="result" hidden><p id="resultEyebrow">MATCH COMPLETE</p><h1 id="resultTitle">Victory</h1><p id="resultDetail"></p><div><button id="rematchButton" class="primary">Fight again</button><button id="rosterButton">Choose fighters</button></div></div>
-    <div id="pauseOverlay" class="result" hidden><p>THE GALLERY CAN WAIT</p><h1>Paused</h1><button id="resumeButton" class="primary">Resume</button></div>
-    <div class="arena-bottom"><span id="arenaName">THE NIGHT GALLERY</span><button id="pauseButton">Pause <kbd>Esc</kbd></button></div>
+  <header class="masthead"><div class="wordmark">画笔<i>与</i>利刃 <span>画廊比武大会</span></div><nav aria-label="游戏选项"><button id="helpButton" aria-label="操作说明">操作说明</button><button id="soundButton" aria-pressed="false">音效关</button><button id="fullscreenButton" aria-label="切换全屏">⛶</button></nav></header>
+  <section class="arena-wrap" aria-label="对战场地">
+    <canvas id="arena" width="1280" height="620" tabindex="0" aria-label="画笔与利刃对战场地，操作提示位于下方。"></canvas>
+    <div id="loading" class="loading">正在布置画廊… <span id="loadCount">0 / 8</span></div>
+    <div class="match-hud" aria-hidden="true"><div class="health left"><div class="fighter-label"><strong id="leftName">克里姆特</strong><span id="leftScore">○ ○</span></div><div class="health-track"><div id="leftHP"></div></div><div class="minor-bars"><span class="stamina"><i id="leftStamina"></i></span><span class="guard"><i id="leftGuard"></i></span></div><div class="meter"><i id="leftMeter"></i><span id="leftSpecial">碎金冲锋</span></div></div><div class="round-clock"><span id="roundLabel">第 1 回合</span><strong id="clock">75</strong><small id="modeLabel">演示对战</small></div><div class="health right"><div class="fighter-label"><strong id="rightName">葛饰北斋</strong><span id="rightScore">○ ○</span></div><div class="health-track"><div id="rightHP"></div></div><div class="minor-bars"><span class="stamina"><i id="rightStamina"></i></span><span class="guard"><i id="rightGuard"></i></span></div><div class="meter"><i id="rightMeter"></i><span id="rightSpecial">神奈川巨浪</span></div></div></div>
+    <div id="result" class="result" hidden><p id="resultEyebrow">对战结束</p><h1 id="resultTitle">胜利</h1><p id="resultDetail"></p><div><button id="rematchButton" class="primary">再战一场</button><button id="rosterButton">重选骑士</button></div></div>
+    <div id="pauseOverlay" class="result" hidden><p>夜色画廊</p><h1>已暂停</h1><button id="resumeButton" class="primary">继续</button></div>
+    <div class="arena-bottom"><span id="arenaName">夜色画廊</span><button id="pauseButton">暂停 <kbd>Esc</kbd></button></div>
   </section>
-  <div id="touchControls" class="touch-controls" aria-label="Touch controls"><div class="touch-directions"><button data-action="left" aria-label="Move left">◀</button><button data-action="right" aria-label="Move right">▶</button><button data-action="dodge">Dodge</button></div><div class="touch-actions"><button data-action="guard">Guard</button><button data-action="light">Light</button><button data-action="heavy">Heavy</button><button data-action="special" class="touch-special">Special</button></div></div>
-  <section class="bench" aria-label="Choose fighters and game mode">
-    <div class="bench-top"><div class="select-side"><span class="small-label">CHOOSE</span><button id="chooseLeft" class="selected">Your knight</button><button id="chooseRight">Opponent</button></div><div class="match-options"><label class="sr-only" for="modeSelect">Game mode</label><select id="modeSelect"><option value="play">Solo duel</option><option value="arcade">Gallery run</option><option value="local">Local duel</option><option value="watch">Watch AI</option></select><label class="sr-only" for="difficultySelect">AI difficulty</label><select id="difficultySelect" aria-label="AI difficulty"><option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option></select><button id="fightButton" class="primary">Enter the arena <span>↗</span></button></div></div>
+  <div id="touchControls" class="touch-controls" aria-label="触控按键"><div class="touch-directions"><button data-action="left" aria-label="向左移动">◀</button><button data-action="right" aria-label="向右移动">▶</button><button data-action="dodge">闪避</button></div><div class="touch-actions"><button data-action="guard">防御</button><button data-action="light">轻击</button><button data-action="heavy">重击</button><button data-action="special" class="touch-special">必杀</button></div></div>
+  <section class="bench" aria-label="选择骑士和游戏模式">
+    <div class="bench-top"><div class="select-side"><span class="small-label">选择</span><button id="chooseLeft" class="selected">我方骑士</button><button id="chooseRight">对手</button></div><div class="match-options"><label class="sr-only" for="modeSelect">游戏模式</label><select id="modeSelect"><option value="play">单人对决</option><option value="arcade">画廊闯关</option><option value="local">本地双人</option><option value="watch">电脑观战</option></select><label class="sr-only" for="difficultySelect">电脑难度</label><select id="difficultySelect" aria-label="电脑难度"><option value="easy">简单</option><option value="standard" selected>标准</option><option value="hard">困难</option></select><button id="fightButton" class="primary">开始对战</button></div></div>
     <div id="roster" class="roster"></div>
-    <div class="fighter-notes"><div><strong id="fighterTitle">The Gilded Guard</strong><span id="fighterStyle">Patient defense. Punishing shield rush.</span></div><div id="moveNames" class="move-names"></div></div>
+    <div class="fighter-notes"><div><strong id="fighterTitle">鎏金守卫</strong><span id="fighterStyle">稳守反击，用盾冲破防。</span></div><div id="moveNames" class="move-names"></div></div>
   </section>
-  <footer><div id="controlLegend"><span><kbd>A</kbd><kbd>D</kbd> move</span><span><kbd>J</kbd> light</span><span><kbd>K</kbd> heavy</span><span><kbd>L</kbd> special</span><span><kbd>S</kbd> guard / tap to parry</span><span><kbd>Space</kbd> dodge</span></div><span class="footer-note">First to two rounds.</span></footer>
+  <footer><div id="controlLegend"><span><kbd>A</kbd><kbd>D</kbd> 移动</span><span><kbd>J</kbd> 轻击</span><span><kbd>K</kbd> 重击</span><span><kbd>L</kbd> 必杀技</span><span><kbd>S</kbd> 防御 / 瞬按弹反</span><span><kbd>空格</kbd> 闪避</span></div><span class="footer-note">先赢两回合者胜。</span></footer>
   <p id="announcement" class="sr-only" aria-live="polite"></p>
 </main>
-<dialog id="helpDialog"><button id="closeHelp" aria-label="Close how to play" class="close-dialog">×</button><p class="small-label">BRUSH & BLADE</p><h2>A duel of distance and timing.</h2><p>Win two rounds to take the match. Heavy attacks hit harder, but leave you exposed. Step into range, strike, then recover.</p><dl><dt>Move</dt><dd>A / D</dd><dt>Light / heavy / special</dt><dd>J / K / L</dd><dt>Guard</dt><dd>Hold S. Tap just before a hit to parry.</dd><dt>Dodge</dt><dd>Space. Hold a direction to dodge that way.</dd><dt>Pause</dt><dd>Escape</dd></dl><p><b>The three bars:</b> health above, stamina and guard below. Stamina pays for actions and returns while moving or resting. Guard breaks under sustained pressure. The colored special meter fills as you hit and defend; a special costs 60%.</p><p>Van Gogh and Rothko can absorb an interruption late in a heavy swing. They still lose health: guard or dodge, then punish the recovery.</p><p><b>Local player two:</b> ← / → move, ↓ guard, 1 light, 2 heavy, 3 special, 0 dodge. Touch controls work in solo mode.</p><p><b>Gallery run:</b> defeat the other seven knights. Your health resets between matches. Lose a match to retry that opponent.</p><p class="credit">Original pixel-art knights inspired by eight artists, created using image generation. A fictional tournament.</p></dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <button id="closeHelp" aria-label="关闭操作说明" class="close-dialog">×</button>
+  <p class="small-label">画笔与利刃</p>
+  <h2 id="helpTitle">操作说明</h2>
+  <p>选择「单人对决」和你的骑士，点「开始对战」。先赢两回合就能获胜。轻击出手快，重击伤害高，落空后更容易被反击。</p>
+  <p><b>手机操作</b>　用左手按方向键移动，按住方向再点「闪避」可向指定方向闪避。右手点按攻击，长按「防御」格挡，在对方命中前一刻按下可弹反。</p>
+  <h3>键盘操作</h3>
+  <table>
+    <thead><tr><th>动作</th><th>玩家一</th><th>玩家二</th></tr></thead>
+    <tbody>
+      <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
+      <tr><td>轻击</td><td>J</td><td>1</td></tr>
+      <tr><td>重击</td><td>K</td><td>2</td></tr>
+      <tr><td>必杀技</td><td>L</td><td>3</td></tr>
+      <tr><td>防御 / 弹反</td><td>S</td><td>↓</td></tr>
+      <tr><td>闪避</td><td>空格键</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p>按 Esc 暂停或继续。本地双人对战时，两人共用一把键盘。</p>
+  <p><b>状态条</b>　最上方是生命值，下方两条细条代表体力和防御值。攻击和闪避消耗体力，移动或休息可以恢复。连续格挡会被破防。</p>
+  <p><b>必杀技</b>　命中或防御可积攒能量。能量达到 60% 时会显示「就绪」，每次释放消耗 60% 的能量。</p>
+  <p><b>对战技巧</b>　梵高和罗斯科在重击蓄力后段有霸体，受伤仍能出招。先格挡或闪避，等他们收招时再反击。</p>
+  <p><b>画廊闯关</b>　依次击败另外七名骑士。每场开始时恢复全部生命值，落败后可以重新挑战当前对手。</p>
+  <p class="credit">八名虚构骑士的设计灵感来自八位艺术家，像素画由图像生成工具创作。</p>
+</dialog>
 <script src="engine.js"></script><script src="assets/sprites.js"></script><script src="assets/sprite-layout.js"></script><script src="assets/fighter-motion.js"></script><script src="game.js"></script>
 </body></html>
