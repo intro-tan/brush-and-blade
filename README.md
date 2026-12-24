@@ -1,5 +1,7 @@
 # 画笔与利刃 · 中文练习版
 
+[在线试玩](https://intro-tan.github.io/brush-and-blade/) · [Play in English](https://intro-tan.github.io/brush-and-blade/?lang=en)
+
 本分支由 intro-tan 在 [emollick/brush-and-blade](https://github.com/emollick/brush-and-blade) 基础上开发，保留原作的 MIT 许可和署名。下方英文试玩链接指向上游版本。中文分支增加本地化界面、自由练习和连击统计。
 
 ## 运行中文版
@@ -7,7 +9,7 @@
 使用 Node.js 22 或更新版本，无需安装依赖。
 
 ```sh
-git clone -b practice-zh https://github.com/intro-tan/brush-and-blade.git
+git clone https://github.com/intro-tan/brush-and-blade.git
 cd brush-and-blade
 npm start
 ```
