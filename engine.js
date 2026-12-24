@@ -39,7 +39,17 @@
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function rng(seed){let v=seed>>>0;return()=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296;};}
   function fighter(id,side){const c=ROSTER[id];return {id,side,x:side===0?350:930,face:side===0?1:-1,hp:c.hp,stamina:100,guard:c.guard,meter:60,state:'idle',t:0,move:null,hit:false,walk:0,guardHeld:0,parryReady:true,invincible:0,cooldown:0,stun:0,combo:0,comboTimer:0,aiTimer:0,aiAction:null,lastDamage:0};}
-  function createMatch(left='klimt',right='hokusai',options={}){return {fighters:[fighter(left,0),fighter(right,1)],projectiles:[],fields:[],effects:[],events:[],time:75,elapsed:0,phase:options.instant?'fight':'intro',phaseTime:options.instant?0:1.6,round:1,wins:[0,0],winner:null,roundWinner:null,freeze:0,rng:rng(options.seed||417),mode:options.mode||'watch',difficulty:options.difficulty||'standard',serial:0};}
+  function createMatch(left='klimt',right='hokusai',options={}){
+    const practice=options.mode==='practice';
+    const match=initMatch(left,right,practice?{...options,instant:true}:options);
+    if(practice){
+      match.fighters[0].x=580;
+      match.fighters[1].x=700;
+      match.practice={dummy:options.dummy||'idle',best:0,damage:0,last:0};
+    }
+    return match;
+  }
+  function initMatch(left='klimt',right='hokusai',options={}){return {fighters:[fighter(left,0),fighter(right,1)],projectiles:[],fields:[],effects:[],events:[],time:75,elapsed:0,phase:options.instant?'fight':'intro',phaseTime:options.instant?0:1.6,round:1,wins:[0,0],winner:null,roundWinner:null,freeze:0,rng:rng(options.seed||417),mode:options.mode||'watch',difficulty:options.difficulty||'standard',serial:0};}
   function emit(m,type,data={}){const e={type,id:m.serial++,...data};m.events.push(e);if(m.events.length>80)m.events.shift();return e;}
   function begin(m,f,kind){
     if(m.phase!=='fight'||!['idle','walk','guard'].includes(f.state))return false;
@@ -67,10 +77,17 @@
       m.freeze=.045;return 'block';
     }
     const armored=target.state==='heavy'&&['vangogh','rothko'].includes(target.id)&&target.t>.15&&target.move&&target.t<target.move.start;
-    target.hp=clamp(target.hp-move.damage,0,ROSTER[target.id].hp);if(!armored||target.hp===0){target.state=target.hp>0?'hurt':'ko';target.t=0;target.stun=move.damage>20?.34:.21;}
+    if(!m.practice)target.hp=clamp(target.hp-move.damage,0,ROSTER[target.id].hp);
+    if(!armored||target.hp===0){target.state=target.hp>0?'hurt':'ko';target.t=0;target.stun=move.damage>20?.34:.21;}
     target.x=clamp(target.x+attacker.face*(move.knock||20),75,1205);target.lastDamage=move.damage;
     attacker.meter=clamp(attacker.meter+move.damage*.9+5,0,100);target.meter=clamp(target.meter+move.damage*.4,0,100);
     attacker.combo=attacker.comboTimer>0?attacker.combo+1:1;attacker.comboTimer=1.35;
+    if(m.practice && attacker.side===0){
+      const stats=m.practice;
+      stats.best=Math.max(stats.best,attacker.combo);
+      stats.last=move.damage;
+      stats.damage=(attacker.combo===1?0:stats.damage)+move.damage;
+    }
     m.freeze=move.damage>=19?.09:.055;emit(m,'hit',{side:target.side,attacker:attacker.side,damage:move.damage,x:target.x,heavy:move.damage>=19,combo:attacker.combo});
     return 'hit';
   }
@@ -112,7 +129,12 @@
     }
     if(m.phase==='matchover'){for(const f of m.fighters)f.t+=dt;return;}
     if(m.freeze>0){m.freeze-=dt;return;}
-    m.time=Math.max(0,m.time-dt);
+    if(!m.practice)m.time=Math.max(0,m.time-dt);
+    else {
+      const dummy=m.practice.dummy;
+      inputs=[inputs[0],{guard:dummy==='guard',light:dummy==='light'}];
+      for(const f of m.fighters) f.meter=100;
+    }
     const actual=m.fighters.map((f,i)=>((m.mode==='watch')||(m.mode==='play'&&i===1))?ai(m,f,m.fighters[1-i],dt):(inputs[i]||{}));
     m.fighters.forEach((f,i)=>{
       const c=ROSTER[f.id],o=m.fighters[1-i],a=actual[i];
@@ -167,7 +189,7 @@
     m.projectiles=m.projectiles.filter(p=>p.life>0&&p.x>0&&p.x<1280);
     for(const field of m.fields){field.age+=dt;field.life-=dt;const o=m.fighters[1-field.owner];if(field.age>.18&&!field.hit&&Math.abs(o.x-field.x)<105){const result=hurt(m,m.fighters[field.owner],o,field.move,true);if(result!=='evade')field.hit=true;}}
     m.fields=m.fields.filter(p=>p.life>0);
-    resolveRound(m);
+    if(!m.practice)resolveRound(m);
   }
   function pose(f){
     if(f.state==='idle')return 0;

@@ -1,4 +1,40 @@
-# Brush & Blade
+# 画笔与利刃 · 中文练习版
+
+本分支由 intro-tan 在 [emollick/brush-and-blade](https://github.com/emollick/brush-and-blade) 基础上开发，保留原作的 MIT 许可和署名。下方英文试玩链接指向上游版本。中文分支增加本地化界面、自由练习和连击统计。
+
+## 运行中文版
+
+使用 Node.js 22 或更新版本，无需安装依赖。
+
+```sh
+git clone -b practice-zh https://github.com/intro-tan/brush-and-blade.git
+cd brush-and-blade
+npm start
+```
+
+打开终端显示的本地地址。运行 `node --test tests/practice.test.cjs` 验证练习规则，运行 `npm test` 执行所有测试。
+
+## 自由练习
+
+选好双方骑士，切换到「自由练习」再点「开始对战」。默认近身开局。双方生命值不变，必杀能量自动补满，体力、防御值、击退和硬直仍然生效。
+
+| 陪练 | 练习方法 |
+| --- | --- |
+| 站立 | 用两次轻击观察伤害。击退后先走近再攻击。 |
+| 持续防御 | 用重击削减防御，观察格挡和破防。 |
+| 反复轻击 | 接近对手，尝试在命中前按 S 弹反。 |
+
+统计栏显示最近一击伤害、当前连击、本组累计伤害和最高连击。连击按游戏内 1.35 秒命中窗口计数，不能据此判断对手能否反击。窗口结束后保留本组伤害供复盘，下次命中重新累计。按 R 或点「复位」清空数据并回到近身位置。选择其他模式后点「开始对战」退出练习。
+
+## English
+
+This Chinese fork adds a practice mode (自由练习) with a stationary, guarding or light-attacking partner. Both fighters have infinite health and replenishing special meter. Stamina, guard and knockback still matter. Press R to reset. The combo counter tracks hits within a rolling 1.35-second window, without guaranteeing an uninterrupted string.
+
+## Feedback / 反馈
+
+请在[本分支所属仓库](https://github.com/intro-tan/brush-and-blade)反馈中文版问题，附上浏览器版本、设备、双方骑士、陪练动作、复现步骤与预期结果。请勿提交账号或个人信息。
+
+## Brush & Blade
 
 An eight-character fighting game with original image-generated knights inspired by Klimt, Hokusai, Van Gogh, Mondrian, Rothko, Georgia O’Keeffe, Matisse, and Kandinsky.
 
@@ -85,7 +121,7 @@ Outputs appear in `share/smooth`: square GIFs and MP4 videos, 800×800, 25 fps, 
 
 The project's original code, documentation, generated artwork, and included animations are released under the [MIT license](LICENSE). The historical artists inspire the fictional knights; this project is not affiliated with their estates or museums. Optional third-party media tools retain their own licenses.
 
-## Validation
+## Upstream validation (original release only)
 
 The combat test suite covers range, single-hit resolution, meter and stamina costs, guard, parry, guard break, dodge, interruption, wave travel, field lifetime, returning circles, movement, rounds, timeouts, and seeded AI completion. The final balance pass ran 1,792 standard-AI matches across every pairing and both sides. Overall roster win rates ranged from 41% to 56%; all matches completed. This measures the supplied AI’s performance, not human tournament balance. Hokusai has a difficult matchup against O’Keeffe.
 

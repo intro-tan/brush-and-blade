@@ -75,10 +75,25 @@ function updateSelection(){
  $('moveNames').innerHTML=['light','heavy','special'].map((k,i)=>'<div title="'+(k==='special'?FX_DESCRIPTION[selection[selectSide]]:f[k].damage+' 伤害 · 攻击距离 '+f[k].range)+'"><small>'+['J · 轻击','K · 重击','L · 必杀技'][i]+'</small><b>'+f[k].name+'</b></div>').join('');
  $('chooseRight').disabled=$('modeSelect').value==='arcade';
 }
+function clearInputs(){
+ keys.clear(); touch.clear(); buffered.clear(); touchBuffered.clear();
+ for(const b of $('touchControls').querySelectorAll('.pressed')) b.classList.remove('pressed');
+}
+function restartPractice(){
+ if(match.practice && !paused && !$('helpDialog').open)
+   resetMatch('practice',match.fighters[0].id,match.fighters[1].id);
+}
+$('restartPractice').onclick=restartPractice;
+$('dummy').onchange=()=>{
+ if(match.practice) match.practice.dummy=$('dummy').value;
+ canvas.focus({preventScroll:true});
+};
 function resetMatch(mode,first=selection[0],second=selection[1]){
- match=createMatch(first,second,{mode:mode==='arcade'?'play':mode,seed:Math.floor(Math.random()*1e8),difficulty:$('difficultySelect').value});
+ match=createMatch(first,second,{mode:mode==='arcade'?'play':mode,dummy:$('dummy').value,seed:Math.floor(Math.random()*1e8),difficulty:$('difficultySelect').value});
+ $('practicePanel').hidden=!match.practice;
+ document.querySelector('.footer-note').textContent=match.practice?'R 复位 · 体力和防御正常消耗':'先赢两回合者胜。';
  eventCursor=-1;paused=false;resultShown=false;particles=[];flourishes=[];texts=[];specialBanner=null;shake=0;flash=0;matchDelay=0;
- $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML='暂停 <kbd>Esc</kbd>';keys.clear();touch.clear();
+ $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML='暂停 <kbd>Esc</kbd>';clearInputs();
  $('announcement').textContent=ROSTER[first].name+' 对阵 '+ROSTER[second].name+'。';
  updateLegend();canvas.focus({preventScroll:true});
 }
@@ -100,7 +115,7 @@ function updateLegend() {
   }
  $('touchControls').style.opacity=match.mode==='watch'?'.45':'1';
 }
-function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?'继续 <kbd>Esc</kbd>':'暂停 <kbd>Esc</kbd>';keys.clear();touch.clear();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
+function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?'继续 <kbd>Esc</kbd>':'暂停 <kbd>Esc</kbd>';clearInputs();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
 function input(side){
  const down=k=>keys.has(k)||(buffered.get(k)||0)>performance.now();
  const tap=k=>touch.has(k)||(touchBuffered.get(k)||0)>performance.now();
@@ -216,7 +231,15 @@ function updateHud(){
   );
   canvas.setAttribute('aria-label', `${players.join('。')}。第 ${match.round} 回合，${phaseNames[match.phase]}。`);
  match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+' · 就绪':c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
+ if(match.practice){
+   const {last,best,damage}=match.practice;
+   const player=match.fighters[0];
+   const summary='单击 '+last+' · 连击 '+(player.comboTimer>0?player.combo:0)+' · 本组伤害 '+damage+' · 最佳 '+best;
+   if($('stats').textContent!==summary)$('stats').textContent=summary;
+   $('clock').textContent='∞'; $('roundLabel').textContent='练习'; $('modeLabel').textContent='自由练习';
+ } else {
  $('clock').textContent=Math.ceil(match.time);$('roundLabel').textContent='第 '+match.round+' 回合';$('modeLabel').textContent=run?'第 '+(run.index+1)+' 关':attract?'演示对战':match.mode==='watch'?'电脑对战':match.mode==='local'?'本地双人':'单人对决';
+ }
 }
 function loop(now){
  const dt=Math.min((now-last)/1000||.016,.04);last=now;
@@ -225,19 +248,22 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 const gameCodes=new Set(['KeyA','KeyD','KeyS','KeyJ','KeyK','KeyL','Space','ArrowLeft','ArrowRight','ArrowDown','Digit0','Digit1','Digit2','Digit3','Numpad0','Numpad1','Numpad2','Numpad3']);
-window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('helpDialog').open){e.preventDefault();pause();return;}if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('helpDialog').open||!$('result').hidden)return;if(gameCodes.has(e.code)){e.preventDefault();keys.add(e.code);if(!['KeyA','KeyD','KeyS','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code))buffered.set(e.code,performance.now()+150);}});
+window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('helpDialog').open){e.preventDefault();pause();return;}if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('helpDialog').open||!$('result').hidden)return;if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='KeyR'&&!e.repeat){restartPractice();return;}
+ if(e.code==='Space'&&e.target.tagName==='BUTTON')return;
+ if(gameCodes.has(e.code)){e.preventDefault();keys.add(e.code);if(!['KeyA','KeyD','KeyS','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code))buffered.set(e.code,performance.now()+150);}});
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();touch.clear();});
-document.addEventListener('visibilitychange',()=>{keys.clear();touch.clear();if(document.hidden&&!attract&&match.phase==='fight')pause(true);});
-for(const b of $('touchControls').querySelectorAll('button')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(b.dataset.action);if(!['left','right','guard'].includes(b.dataset.action))touchBuffered.set(b.dataset.action,performance.now()+150);b.classList.add('pressed');});const release=()=>{touch.delete(b.dataset.action);b.classList.remove('pressed');};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);}
+window.addEventListener('blur',()=>{clearInputs();});
+document.addEventListener('visibilitychange',()=>{clearInputs();if(document.hidden&&!attract&&match.phase==='fight')pause(true);});
+for(const b of $('touchControls').querySelectorAll('button')){b.addEventListener('pointerdown',e=>{if(paused||$('helpDialog').open)return;e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(b.dataset.action);if(!['left','right','guard'].includes(b.dataset.action))touchBuffered.set(b.dataset.action,performance.now()+150);b.classList.add('pressed');});const release=()=>{touch.delete(b.dataset.action);b.classList.remove('pressed');};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);}
 $('fightButton').onclick=start;$('chooseLeft').onclick=()=>{selectSide=0;updateSelection();};$('chooseRight').onclick=()=>{selectSide=1;updateSelection();};$('modeSelect').onchange=updateSelection;
 $('pauseButton').onclick=()=>pause();$('resumeButton').onclick=()=>pause(false);$('rematchButton').onclick=rematch;
 $('rosterButton').onclick=()=>{$('result').hidden=true;resultShown=false;$('roster').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'});$('roster').querySelector('button').focus({preventScroll:true});};
-$('helpButton').onclick=()=>{keys.clear();touch.clear();$('helpDialog').showModal();};$('closeHelp').onclick=()=>$('helpDialog').close();
+$('helpButton').onclick=()=>{clearInputs();$('helpDialog').showModal();};$('closeHelp').onclick=()=>$('helpDialog').close();
 $('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 $('soundButton').onclick=()=>{soundOn=!soundOn;$('soundButton').textContent=soundOn?'音效开':'音效关';$('soundButton').setAttribute('aria-pressed',String(soundOn));if(soundOn){audio();tone(660,.15,'sine',.03);}};
 $('fullscreenButton').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('game').requestFullscreen?.();};
 // Read-only state is useful for accessibility and automated validation.
-window.BrushBlade={getState:()=>({loaded,paused,selection:[...selection],mode:match.mode,phase:match.phase,round:match.round,wins:[...match.wins],time:match.time,fighters:match.fighters.map(f=>({...f,move:f.move?{...f.move}:null})),projectiles:match.projectiles.map(p=>({...p})),fields:match.fields.map(f=>({...f})),events:match.events.map(e=>({...e})),run:run?{...run}:null}),getRoster:()=>ROSTER};
+window.BrushBlade={getState:()=>({loaded,paused,selection:[...selection],mode:match.mode,practice:match.practice?{...match.practice}:null,phase:match.phase,round:match.round,wins:[...match.wins],time:match.time,fighters:match.fighters.map(f=>({...f,move:f.move?{...f.move}:null})),projectiles:match.projectiles.map(p=>({...p})),fields:match.fields.map(f=>({...f})),events:match.events.map(e=>({...e})),run:run?{...run}:null}),getRoster:()=>ROSTER};
 updateLegend();load().catch(e=>{$('loading').textContent='画面加载失败，请刷新重试。';console.error(e);});
 })();

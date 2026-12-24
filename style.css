@@ -41,3 +41,14 @@ dialog td, dialog th { padding: 5px 0; border-bottom: 1px solid var(--rule); }
   .result > div { margin-top: 4px; }
   .result button { padding: 6px 12px; font-size: 12px; }
 }
+
+#practicePanel:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:8px; padding:10px; border-block:1px solid var(--rule);
+  background:#211c25; font-size:14px;
+}
+#stats { color:var(--gold); font-variant-numeric:tabular-nums; }
+#practicePanel :is(button,select) { min-height:44px; padding:7px 10px; }
+@media(max-width:650px) {
+  #stats { order:3; width:100%; text-align:center; font-size:13px; }
+}
