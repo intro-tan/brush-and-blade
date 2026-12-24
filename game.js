@@ -1,5 +1,10 @@
 (() => {
 'use strict';
+const {t:translate,english}=Locale;
+const pollPads=PadInput.reader();
+function readPads(){
+ try {return navigator.getGamepads?.() || [];} catch {return [];}
+}
 const {ROSTER,clamp,createMatch,update,pose}=Duel;
 const SPRITES=SpriteLayout.prepare(window.SPRITES);
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
@@ -8,20 +13,20 @@ let match=createMatch('rothko','okeeffe',{mode:'watch'}),selection=['rothko','ok
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage=new Image();stage.src='assets/gallery.webp';
 const FX_DESCRIPTION = {
-  klimt: '举盾冲锋，碎金飞溅。破防能力强，收招时容易被反击。',
-  hokusai: '沿地面推出巨浪。可以格挡，也可以闪避穿过浪头。',
-  vangogh: '挥出星光环绕的大回旋，范围广，收招慢。',
-  mondrian: '沿直线快速突进斩击，起手快，攻击距离较短。',
-  rothko: '在前方展开持续破防的色域，趁它成形前后撤。',
-  okeeffe: '突刺时短暂无敌，随后绽开红花。抓住收招时机反击。',
-  matisse: '跃起挥斩，飞叶四散，体力消耗低。保持距离，提防近身。',
-  kandinsky: '圆环飞出后还会折返。注意两次格挡，或拉开距离。'
+  klimt: translate('举盾冲锋，碎金飞溅。破防能力强，收招时容易被反击。'),
+  hokusai: translate('沿地面推出巨浪。可以格挡，也可以闪避穿过浪头。'),
+  vangogh: translate('挥出星光环绕的大回旋，范围广，收招慢。'),
+  mondrian: translate('沿直线快速突进斩击，起手快，攻击距离较短。'),
+  rothko: translate('在前方展开持续破防的色域，趁它成形前后撤。'),
+  okeeffe: translate('突刺时短暂无敌，随后绽开红花。抓住收招时机反击。'),
+  matisse: translate('跃起挥斩，飞叶四散，体力消耗低。保持距离，提防近身。'),
+  kandinsky: translate('圆环飞出后还会折返。注意两次格挡，或拉开距离。')
 };
 const stateNames = {
-  idle: '待机', walk: '移动', guard: '防御', dodge: '闪避', hurt: '受击',
-  ko: '倒地', light: '轻击', heavy: '重击', special: '必杀技'
+  idle: translate('待机'), walk: translate('移动'), guard: translate('防御'), dodge: translate('闪避'), hurt: translate('受击'),
+  ko: translate('倒地'), light: translate('轻击'), heavy: translate('重击'), special: translate('必杀技')
 };
-const phaseNames = {intro: '准备', fight: '交战中', roundover: '回合结束', matchover: '对战结束'};
+const phaseNames = {intro: translate('准备'), fight: translate('交战中'), roundover: translate('回合结束'), matchover: translate('对战结束')};
 function createCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 // The generated sheets keep their original opaque pixels. The game renderer keys
 // only border-connected plum backdrop pixels; enclosed dark armor remains intact.
@@ -61,7 +66,7 @@ function sfx(type){
 function buildRoster(){
  $('roster').replaceChildren();
  for(const id of ids){
-  const b=document.createElement('button');b.dataset.fighter=id;b.style.setProperty('--artist',ROSTER[id].color);b.setAttribute('aria-label','选择'+ROSTER[id].name);b.innerHTML='<canvas width="220" height="200" aria-hidden="true"></canvas><span class="name">'+ROSTER[id].name+'</span><span class="marker"></span>';
+  const b=document.createElement('button');b.dataset.fighter=id;b.style.setProperty('--artist',ROSTER[id].color);b.setAttribute('aria-label',translate('选择')+' '+ROSTER[id].name);b.innerHTML='<canvas width="220" height="200" aria-hidden="true"></canvas><span class="name">'+ROSTER[id].name+'</span><span class="marker"></span>';
   const c=b.querySelector('canvas'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
   const r=SPRITES[id].frames[0],s=.70;g.drawImage(images[id][0],110-r.ax*s,197-r.ay*s,r.w*s,r.h*s);
   b.onclick=()=>{selection[selectSide]=id;updateSelection();tone(440+ids.indexOf(id)*40,.1,'triangle',.035);};$('roster').append(b);
@@ -72,7 +77,7 @@ function updateSelection(){
  $('chooseLeft').classList.toggle('selected',selectSide===0);$('chooseRight').classList.toggle('selected',selectSide===1);
  for(const b of $('roster').children){const id=b.dataset.fighter;b.classList.toggle('selected',selection[selectSide]===id);b.setAttribute('aria-pressed',String(selection[selectSide]===id));b.querySelector('.marker').textContent=selection[0]===id&&selection[1]===id?'1 / 2':selection[0]===id?'1':selection[1]===id?'2':'';}
  const f=ROSTER[selection[selectSide]];$('fighterTitle').textContent=f.title;$('fighterStyle').textContent=FX_DESCRIPTION[selection[selectSide]];
- $('moveNames').innerHTML=['light','heavy','special'].map((k,i)=>'<div title="'+(k==='special'?FX_DESCRIPTION[selection[selectSide]]:f[k].damage+' 伤害 · 攻击距离 '+f[k].range)+'"><small>'+['J · 轻击','K · 重击','L · 必杀技'][i]+'</small><b>'+f[k].name+'</b></div>').join('');
+ $('moveNames').innerHTML=['light','heavy','special'].map((k,i)=>'<div title="'+(k==='special'?FX_DESCRIPTION[selection[selectSide]]:f[k].damage+translate(' 伤害 · 攻击距离 ')+f[k].range)+'"><small>'+[translate('J · 轻击'),translate('K · 重击'),translate('L · 必杀技')][i]+'</small><b>'+f[k].name+'</b></div>').join('');
  $('chooseRight').disabled=$('modeSelect').value==='arcade';
 }
 function clearInputs(){
@@ -83,18 +88,37 @@ function restartPractice(){
  if(match.practice && !paused && !$('helpDialog').open)
    resetMatch('practice',match.fighters[0].id,match.fighters[1].id);
 }
+$('lesson').onchange=()=>{
+ if(!match.practice)return;
+ match.practice.lesson=$('lesson').value;
+ match.practice.step=0;
+ canvas.focus({preventScroll:true});
+};
+function coach({lesson,step}){
+ const bar=$('coach');
+ bar.hidden=lesson==='free';
+ if(bar.hidden)return;
+ const next=lesson==='pair'?(english?'Light (J)':'轻击（J）'):(english?'Heavy (K)':'重击（K）');
+ const message=step===2?(english?'Complete! Reset to retry.':'挑战成功！点复位可再练一次。'):
+  step===1?(english?'2 / 2 · Step in and land '+next:'2 / 2 · 走近对手，命中'+next):
+  (english?'1 / 2 · Land a light hit (J). Try a standing dummy.':'1 / 2 · 先用轻击（J）命中。建议选择站立陪练。');
+ if(bar.textContent!==message){
+   bar.textContent=message;
+   bar.classList.toggle('done',step===2);
+ }
+}
 $('restartPractice').onclick=restartPractice;
 $('dummy').onchange=()=>{
  if(match.practice) match.practice.dummy=$('dummy').value;
  canvas.focus({preventScroll:true});
 };
 function resetMatch(mode,first=selection[0],second=selection[1]){
- match=createMatch(first,second,{mode:mode==='arcade'?'play':mode,dummy:$('dummy').value,seed:Math.floor(Math.random()*1e8),difficulty:$('difficultySelect').value});
+ match=createMatch(first,second,{mode:mode==='arcade'?'play':mode,lesson:$('lesson').value,dummy:$('dummy').value,seed:Math.floor(Math.random()*1e8),difficulty:$('difficultySelect').value});
  $('practicePanel').hidden=!match.practice;
- document.querySelector('.footer-note').textContent=match.practice?'R 复位 · 体力和防御正常消耗':'先赢两回合者胜。';
+ document.querySelector('.footer-note').textContent=match.practice?translate('R 复位 · 体力和防御正常消耗'):translate('先赢两回合者胜。');
  eventCursor=-1;paused=false;resultShown=false;particles=[];flourishes=[];texts=[];specialBanner=null;shake=0;flash=0;matchDelay=0;
- $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML='暂停 <kbd>Esc</kbd>';clearInputs();
- $('announcement').textContent=ROSTER[first].name+' 对阵 '+ROSTER[second].name+'。';
+ $('result').hidden=true;$('pauseOverlay').hidden=true;$('pauseButton').innerHTML=translate('暂停 <kbd>Esc</kbd>');clearInputs();
+ $('announcement').textContent=ROSTER[first].name+translate(' 对阵 ')+ROSTER[second].name+(english?'.':'。');
  updateLegend();canvas.focus({preventScroll:true});
 }
 function start(){
@@ -106,16 +130,16 @@ const soloLegend = $('controlLegend').innerHTML;
 function updateLegend() {
   const legend = $('controlLegend');
   if (match.mode === 'watch') {
-    legend.textContent = '正在观看电脑对战。切换至单人对决，选好骑士后点「开始对战」。';
+    legend.textContent = translate('正在观看电脑对战。切换至单人对决，选好骑士后点「开始对战」。');
   } else if (match.mode === 'local') {
-    legend.innerHTML = '<span>玩家一　A/D 移动 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>' +
-      '<span>玩家二　←/→ 移动 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>';
+    legend.innerHTML = translate('<span>玩家一　A/D 移动 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>') +
+      translate('<span>玩家二　←/→ 移动 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>');
   } else {
     legend.innerHTML = soloLegend;
   }
  $('touchControls').style.opacity=match.mode==='watch'?'.45':'1';
 }
-function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?'继续 <kbd>Esc</kbd>':'暂停 <kbd>Esc</kbd>';clearInputs();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
+function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').hidden=!paused;$('pauseButton').innerHTML=paused?translate('继续 <kbd>Esc</kbd>'):translate('暂停 <kbd>Esc</kbd>');clearInputs();$('pauseOverlay').querySelector('button').focus({preventScroll:true});if(!paused)canvas.focus({preventScroll:true});}
 function input(side){
  const down=k=>keys.has(k)||(buffered.get(k)||0)>performance.now();
  const tap=k=>touch.has(k)||(touchBuffered.get(k)||0)>performance.now();
@@ -125,9 +149,9 @@ function input(side){
 function burst(x,y,color,n=18,power=160){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=power*(.3+Math.random());particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:.35+Math.random()*.3,max:.65,size:2+Math.random()*5,color});}}
 function handleEvents(){
  for(const e of match.events){if(e.id<=eventCursor)continue;eventCursor=e.id;sfx(e.type);
-  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284,text:e.combo+' 连击',color:ROSTER[f.id].color,life:.8});}
-  if(e.type==='block'||e.type==='parry'){burst(e.x,390,e.type==='parry'?'#fff6d0':'#b2d2de',20,180);texts.push({x:e.x,y:310,text:e.type==='parry'?'弹反':'格挡',color:e.type==='parry'?'#ffe4a5':'#b1cfdf',life:.55});match.fighters[e.side].blockVisual=.15;}
-  if(e.type==='guardbreak'){burst(e.x,400,'#eab17d',38,210);texts.push({x:e.x,y:285,text:'破防',color:'#f4a576',life:1});shake=8;}
+  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284,text:e.combo+translate(' 连击'),color:ROSTER[f.id].color,life:.8});}
+  if(e.type==='block'||e.type==='parry'){burst(e.x,390,e.type==='parry'?'#fff6d0':'#b2d2de',20,180);texts.push({x:e.x,y:310,text:e.type==='parry'?translate('弹反'):translate('格挡'),color:e.type==='parry'?'#ffe4a5':'#b1cfdf',life:.55});match.fighters[e.side].blockVisual=.15;}
+  if(e.type==='guardbreak'){burst(e.x,400,'#eab17d',38,210);texts.push({x:e.x,y:285,text:translate('破防'),color:'#f4a576',life:1});shake=8;}
   if(e.type==='special'){specialBanner={name:ROSTER[e.artist].special.name,artist:ROSTER[e.artist].name,color:ROSTER[e.artist].color,side:e.side,life:1.1};flourishes.push({id:e.artist,x:e.x,face:e.face,age:0,life:.7});shake=4;}
   if(e.type==='matchover'&&!attract)showResult();
  }
@@ -135,32 +159,32 @@ function handleEvents(){
 function showResult(){
   resultShown = true;
   const won = match.winner === 0;
-  let title = match.winner === -1 ? '平局' : ROSTER[match.fighters[match.winner].id].name + '获胜';
+  let title = match.winner === -1 ? translate('平局') : ROSTER[match.fighters[match.winner].id].name + translate('获胜');
   let detail = '';
-  let label = '再战一场';
+  let label = translate('再战一场');
   if (run) {
     const room = run.index + 1;
     if (!won) {
-      title = '挑战失败';
-      detail = `恢复全部生命值，重新挑战第 ${room} 关的${ROSTER[match.fighters[1].id].name}。`;
-      label = '重新挑战';
+      title = translate('挑战失败');
+      detail = (english?`Retry stage ${room} against ${ROSTER[match.fighters[1].id].name} with full health.`:`恢复全部生命值，重新挑战第 ${room} 关的${ROSTER[match.fighters[1].id].name}。`);
+      label = translate('重新挑战');
     } else if (room === run.opponents.length) {
-      title = '画廊通关';
-      detail = `你用${ROSTER[run.knight].name}击败了全部七名对手！`;
-      label = '再次闯关';
+      title = translate('画廊通关');
+      detail = (english?`${ROSTER[run.knight].name} defeated all seven rivals!`:`你用${ROSTER[run.knight].name}击败了全部七名对手！`);
+      label = translate('再次闯关');
     } else {
-      title = `第 ${room} 关胜利`;
-      detail = `下一位对手是${ROSTER[run.opponents[room]].name}。`;
-      label = '进入下一关';
+      title = (english?`Stage ${room} cleared`:`第 ${room} 关胜利`);
+      detail = (english?`Next up: ${ROSTER[run.opponents[room]].name}.`:`下一位对手是${ROSTER[run.opponents[room]].name}。`);
+      label = translate('进入下一关');
     }
   } else if (match.mode === 'watch') {
-    detail = '可以更换对阵组合，或切换模式亲自上场。';
+    detail = translate('可以更换对阵组合，或切换模式亲自上场。');
   } else if (match.mode === 'local') {
-    detail = match.wins.join(' 比 ');
+    detail = match.wins.join(translate(' 比 '));
   } else {
-    detail = won ? '时机抓得漂亮！再来一场吗？' : '看准对手的起手动作，先防御，拉开距离再反击。';
+    detail = won ? translate('时机抓得漂亮！再来一场吗？') : translate('看准对手的起手动作，先防御，拉开距离再反击。');
   }
- $('resultTitle').textContent=title;$('resultDetail').textContent=detail;$('rematchButton').textContent=label;$('resultEyebrow').textContent=run?'画廊闯关 · '+(run.index+1)+' / 7':'对战结束';
+ $('resultTitle').textContent=title;$('resultDetail').textContent=detail;$('rematchButton').textContent=label;$('resultEyebrow').textContent=run?translate('画廊闯关 · ')+(run.index+1)+' / 7':translate('对战结束');
  setTimeout(()=>{if(resultShown&&match.phase==='matchover'){$('result').hidden=false;$('rematchButton').focus({preventScroll:true});}},950);
  $('announcement').textContent=title;
 }
@@ -219,7 +243,7 @@ function render(dt){
  for(const text of texts){text.life-=dt;text.y-=dt*28;ctx.globalAlpha=clamp(text.life*3,0,1);ctx.fillStyle=text.color;ctx.textAlign='center';ctx.font=/^\d+$/.test(text.text)?'bold 25px Georgia':'bold 26px sans-serif';ctx.shadowBlur=6;ctx.shadowColor='#000';ctx.fillText(text.text,text.x,text.y);ctx.shadowBlur=0;}texts=texts.filter(p=>p.life>0);ctx.globalAlpha=1;
  if(specialBanner){specialBanner.life-=dt;ctx.globalAlpha=Math.min(1,specialBanner.life*3);ctx.textAlign=specialBanner.side===0?'left':'right';ctx.fillStyle=specialBanner.color;ctx.font='bold 32px serif';ctx.fillText(specialBanner.name,specialBanner.side===0?65:1215,194);ctx.font='20px sans-serif';ctx.fillStyle='#f0e3cb';ctx.fillText(specialBanner.artist.toUpperCase(),specialBanner.side===0?66:1214,214);ctx.globalAlpha=1;if(specialBanner.life<=0)specialBanner=null;}
  if(match.phase==='intro'||match.phase==='roundover'){
-  const label=match.phase==='intro'?(match.phaseTime>.45?'第 '+match.round+' 回合':'开战'):match.roundWinner===-1?'平局':ROSTER[match.fighters[match.roundWinner].id].name+'赢得本回合';
+  const label=match.phase==='intro'?(match.phaseTime>.45?translate('第 ')+match.round+translate(' 回合'):translate('开战')):match.roundWinner===-1?translate('平局'):ROSTER[match.fighters[match.roundWinner].id].name+translate('赢得本回合');
   ctx.textAlign='center';ctx.fillStyle='#16101c99';ctx.fillRect(0,241,1280,93);ctx.fillStyle='#f3e2be';ctx.font=match.phase==='intro'?'italic 56px Georgia':'italic 40px Georgia';ctx.fillText(label,640,302);
  }
  if(flash>0&&!reduceMotion){ctx.globalAlpha=flash*1.5;ctx.fillStyle='#f4d08a';ctx.fillRect(0,0,1280,620);ctx.globalAlpha=1;flash-=dt;}
@@ -227,23 +251,26 @@ function render(dt){
 }
 function updateHud(){
   const players = match.fighters.map((fighter, index) =>
-    `玩家${index + 1}，${ROSTER[fighter.id].name}，生命值${Math.ceil(fighter.hp)}，${stateNames[fighter.state]}`
+    (english?`Player ${index + 1}, ${ROSTER[fighter.id].name}, HP ${Math.ceil(fighter.hp)}, ${stateNames[fighter.state]}`:`玩家${index + 1}，${ROSTER[fighter.id].name}，生命值${Math.ceil(fighter.hp)}，${stateNames[fighter.state]}`)
   );
-  canvas.setAttribute('aria-label', `${players.join('。')}。第 ${match.round} 回合，${phaseNames[match.phase]}。`);
- match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+' · 就绪':c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
+  canvas.setAttribute('aria-label', (english?`${players.join(". ")}. Round ${match.round}, ${phaseNames[match.phase]}.`:`${players.join('。')}。第 ${match.round} 回合，${phaseNames[match.phase]}。`));
+ match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+translate(' · 就绪'):c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
  if(match.practice){
+   coach(match.practice);
    const {last,best,damage}=match.practice;
    const player=match.fighters[0];
-   const summary='单击 '+last+' · 连击 '+(player.comboTimer>0?player.combo:0)+' · 本组伤害 '+damage+' · 最佳 '+best;
+   const summary=translate('单击 ')+last+translate(' · 连击 ')+(player.comboTimer>0?player.combo:0)+translate(' · 本组伤害 ')+damage+translate(' · 最佳 ')+best;
    if($('stats').textContent!==summary)$('stats').textContent=summary;
-   $('clock').textContent='∞'; $('roundLabel').textContent='练习'; $('modeLabel').textContent='自由练习';
+   $('clock').textContent='∞'; $('roundLabel').textContent=translate('练习'); $('modeLabel').textContent=translate('自由练习');
  } else {
- $('clock').textContent=Math.ceil(match.time);$('roundLabel').textContent='第 '+match.round+' 回合';$('modeLabel').textContent=run?'第 '+(run.index+1)+' 关':attract?'演示对战':match.mode==='watch'?'电脑对战':match.mode==='local'?'本地双人':'单人对决';
+ $('clock').textContent=Math.ceil(match.time);$('roundLabel').textContent=translate('第 ')+match.round+translate(' 回合');$('modeLabel').textContent=run?translate('第 ')+(run.index+1)+translate(' 关'):attract?translate('演示对战'):match.mode==='watch'?translate('电脑对战'):match.mode==='local'?translate('本地双人'):translate('单人对决');
  }
 }
 function loop(now){
  const dt=Math.min((now-last)/1000||.016,.04);last=now;
- if(!paused&&!$('helpDialog').open){update(match,dt,[input(0),input(1)]);handleEvents();render(dt);if(attract&&match.phase==='matchover'){matchDelay+=dt;if(matchDelay>3){const a=Math.floor(Math.random()*ids.length),b=(a+1+Math.floor(Math.random()*7))%ids.length;resetMatch('watch',ids[a],ids[b]);}}}
+ const pad=pollPads(readPads(),match.mode==='local');
+ if(pad.pause && !$('helpDialog').open && $('result').hidden)pause();
+ if(!paused&&!$('helpDialog').open){update(match,dt,[PadInput.combine(input(0),pad.pads[0]),PadInput.combine(input(1),pad.pads[1])]);handleEvents();render(dt);if(attract&&match.phase==='matchover'){matchDelay+=dt;if(matchDelay>3){const a=Math.floor(Math.random()*ids.length),b=(a+1+Math.floor(Math.random()*7))%ids.length;resetMatch('watch',ids[a],ids[b]);}}}
  else render(0);
  requestAnimationFrame(loop);
 }
@@ -261,9 +288,9 @@ $('pauseButton').onclick=()=>pause();$('resumeButton').onclick=()=>pause(false);
 $('rosterButton').onclick=()=>{$('result').hidden=true;resultShown=false;$('roster').scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'nearest'});$('roster').querySelector('button').focus({preventScroll:true});};
 $('helpButton').onclick=()=>{clearInputs();$('helpDialog').showModal();};$('closeHelp').onclick=()=>$('helpDialog').close();
 $('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
-$('soundButton').onclick=()=>{soundOn=!soundOn;$('soundButton').textContent=soundOn?'音效开':'音效关';$('soundButton').setAttribute('aria-pressed',String(soundOn));if(soundOn){audio();tone(660,.15,'sine',.03);}};
+$('soundButton').onclick=()=>{soundOn=!soundOn;$('soundButton').textContent=soundOn?translate('音效开'):translate('音效关');$('soundButton').setAttribute('aria-pressed',String(soundOn));if(soundOn){audio();tone(660,.15,'sine',.03);}};
 $('fullscreenButton').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('game').requestFullscreen?.();};
 // Read-only state is useful for accessibility and automated validation.
 window.BrushBlade={getState:()=>({loaded,paused,selection:[...selection],mode:match.mode,practice:match.practice?{...match.practice}:null,phase:match.phase,round:match.round,wins:[...match.wins],time:match.time,fighters:match.fighters.map(f=>({...f,move:f.move?{...f.move}:null})),projectiles:match.projectiles.map(p=>({...p})),fields:match.fields.map(f=>({...f})),events:match.events.map(e=>({...e})),run:run?{...run}:null}),getRoster:()=>ROSTER};
-updateLegend();load().catch(e=>{$('loading').textContent='画面加载失败，请刷新重试。';console.error(e);});
+updateLegend();load().catch(e=>{$('loading').textContent=translate('画面加载失败，请刷新重试。');console.error(e);});
 })();

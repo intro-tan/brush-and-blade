@@ -14,6 +14,16 @@ npm start
 
 打开终端显示的本地地址。运行 `node --test tests/practice.test.cjs` 验证练习规则，运行 `npm test` 执行所有测试。
 
+## 中英文与手柄
+
+右上角的 EN / 中文 按钮会重新加载游戏并结束当前对局。也可以直接打开 [本地英文版](http://127.0.0.1:5198/?lang=en) 或 [本地中文版](http://127.0.0.1:5198/?lang=zh)。请先运行 `npm start`。
+
+标准映射手柄在本机或 HTTPS 页面上按键激活。左摇杆或方向键移动，A 轻击、X 重击、Y 必杀、B 闪避、LB 防御、Start 暂停。按浏览器检测顺序分配，第二支只用于本地双人。断开设备可能改变玩家顺序。非标准映射可改用键盘。
+
+## 连击教学
+
+在自由练习中选「站立」，再选「轻击 → 轻击」或「轻击 → 重击」。以克里姆特为例，近身短按 J，等收招后短按 K。被击退拉开距离时先走近。长按会连续出招。只有命中才推进教学，格挡、打空不计。超时后从第一击开始，完成后按 R 重练。
+
 ## 自由练习
 
 选好双方骑士，切换到「自由练习」再点「开始对战」。默认近身开局。双方生命值不变，必杀能量自动补满，体力、防御值、击退和硬直仍然生效。
@@ -28,7 +38,9 @@ npm start
 
 ## English
 
-This Chinese fork adds a practice mode (自由练习) with a stationary, guarding or light-attacking partner. Both fighters have infinite health and replenishing special meter. Stamina, guard and knockback still matter. Press R to reset. The combo counter tracks hits within a rolling 1.35-second window, without guaranteeing an uninterrupted string.
+Switch languages with EN / 中文 (restarts the match). Standard gamepads use D-pad or left stick to move, A light, X heavy, Y special, B dodge, LB guard and Start pause. In Practice, pick Stand and try Light → Heavy. Tap J then K after recovery. Only hits count.
+
+This bilingual fork adds a practice mode (自由练习) with a stationary, guarding or light-attacking partner. Both fighters have infinite health and replenishing special meter. Stamina, guard and knockback still matter. Press R to reset. The combo counter tracks hits within a rolling 1.35-second window, without guaranteeing an uninterrupted string.
 
 ## Feedback / 反馈
 

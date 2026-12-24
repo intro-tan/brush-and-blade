@@ -1,7 +1,7 @@
 {
   "name": "brush-and-blade",
   "private": true,
-  "version": "1.2.0-zh.1",
+  "version": "1.2.0-zh.2",
   "description": "An eight-artist pixel-art fighting game with AI opponents",
   "license": "MIT",
   "repository": {"type": "git", "url": "https://github.com/intro-tan/brush-and-blade.git"},

@@ -45,7 +45,7 @@
     if(practice){
       match.fighters[0].x=580;
       match.fighters[1].x=700;
-      match.practice={dummy:options.dummy||'idle',best:0,damage:0,last:0};
+      match.practice={dummy:options.dummy||'idle',best:0,damage:0,last:0,lesson:options.lesson||'free',step:0};
     }
     return match;
   }
@@ -85,6 +85,14 @@
     if(m.practice && attacker.side===0){
       const stats=m.practice;
       stats.best=Math.max(stats.best,attacker.combo);
+      // Only connected strikes count. A projectile is always a special.
+      if(stats.lesson!=='free' && stats.step!==2){
+        const kit=ROSTER[attacker.id];
+        const light=move===kit.light;
+        const finish=stats.lesson==='pair'?light:move===kit.heavy;
+        if(stats.step===1 && attacker.combo>1 && finish) stats.step=2;
+        else stats.step=light?1:0;
+      }
       stats.last=move.damage;
       stats.damage=(attacker.combo===1?0:stats.damage)+move.damage;
     }
@@ -121,6 +129,7 @@
   function update(m,dt,inputs=[{},{}]){
     dt=clamp(dt,0,.05);m.elapsed+=dt;
     for(const f of m.fighters){f.walk+=dt;f.comboTimer=Math.max(0,f.comboTimer-dt);}
+    if(m.practice?.step===1 && !m.fighters[0].comboTimer)m.practice.step=0;
     if(m.phase==='intro'){m.phaseTime-=dt;if(m.phaseTime<=0){m.phase='fight';emit(m,'fight');}return;}
     if(m.phase==='roundover'){
       m.phaseTime-=dt;for(const f of m.fighters)f.t+=dt;
