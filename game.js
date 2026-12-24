@@ -132,8 +132,8 @@ function updateLegend() {
   if (match.mode === 'watch') {
     legend.textContent = translate('正在观看电脑对战。切换至单人对决，选好骑士后点「开始对战」。');
   } else if (match.mode === 'local') {
-    legend.innerHTML = translate('<span>玩家一　A/D 移动 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>') +
-      translate('<span>玩家二　←/→ 移动 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>');
+    legend.innerHTML = translate('<span>玩家一　A/D 移动 · W 跳跃 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>') +
+      translate('<span>玩家二　←/→ 移动 · ↑ 跳跃 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>');
   } else {
     legend.innerHTML = soloLegend;
   }
@@ -143,13 +143,14 @@ function pause(value=!paused){if(!loaded)return;paused=value;$('pauseOverlay').h
 function input(side){
  const down=k=>keys.has(k)||(buffered.get(k)||0)>performance.now();
  const tap=k=>touch.has(k)||(touchBuffered.get(k)||0)>performance.now();
- if(side===0)return{move:(keys.has('KeyD')||touch.has('right')?1:0)-(keys.has('KeyA')||touch.has('left')?1:0),light:down('KeyJ')||tap('light'),heavy:down('KeyK')||tap('heavy'),special:down('KeyL')||tap('special'),guard:keys.has('KeyS')||touch.has('guard'),dodge:down('Space')||tap('dodge')};
- return{move:(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),light:down('Digit1')||down('Numpad1'),heavy:down('Digit2')||down('Numpad2'),special:down('Digit3')||down('Numpad3'),guard:keys.has('ArrowDown'),dodge:down('Digit0')||down('Numpad0')};
+ if(side===0)return{jump:down('KeyW')||tap('jump'),move:(keys.has('KeyD')||touch.has('right')?1:0)-(keys.has('KeyA')||touch.has('left')?1:0),light:down('KeyJ')||tap('light'),heavy:down('KeyK')||tap('heavy'),special:down('KeyL')||tap('special'),guard:keys.has('KeyS')||touch.has('guard'),dodge:down('Space')||tap('dodge')};
+ return{jump:down('ArrowUp'),move:(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),light:down('Digit1')||down('Numpad1'),heavy:down('Digit2')||down('Numpad2'),special:down('Digit3')||down('Numpad3'),guard:keys.has('ArrowDown'),dodge:down('Digit0')||down('Numpad0')};
 }
 function burst(x,y,color,n=18,power=160){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=power*(.3+Math.random());particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:.35+Math.random()*.3,max:.65,size:2+Math.random()*5,color});}}
 function handleEvents(){
  for(const e of match.events){if(e.id<=eventCursor)continue;eventCursor=e.id;sfx(e.type);
-  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284,text:e.combo+translate(' 连击'),color:ROSTER[f.id].color,life:.8});}
+  if((e.type==='jump'||e.type==='land')&&!reduceMotion)burst(e.x,518,'#e1b760',8,78);
+  if(e.type==='hit'){const f=match.fighters[e.attacker];burst(e.x,390-e.height,ROSTER[f.id].color,e.heavy?28:15,e.heavy?240:130);shake=e.heavy?9:4;flash=e.heavy?.06:0;texts.push({x:e.x,y:320-e.height,text:String(e.damage),color:'#fff0cf',life:.7});if(e.combo>1)texts.push({x:e.x+f.face*50,y:284-e.height,text:e.combo+translate(' 连击'),color:ROSTER[f.id].color,life:.8});}
   if(e.type==='block'||e.type==='parry'){burst(e.x,390,e.type==='parry'?'#fff6d0':'#b2d2de',20,180);texts.push({x:e.x,y:310,text:e.type==='parry'?translate('弹反'):translate('格挡'),color:e.type==='parry'?'#ffe4a5':'#b1cfdf',life:.55});match.fighters[e.side].blockVisual=.15;}
   if(e.type==='guardbreak'){burst(e.x,400,'#eab17d',38,210);texts.push({x:e.x,y:285,text:translate('破防'),color:'#f4a576',life:1});shake=8;}
   if(e.type==='special'){specialBanner={name:ROSTER[e.artist].special.name,artist:ROSTER[e.artist].name,color:ROSTER[e.artist].color,side:e.side,life:1.1};flourishes.push({id:e.artist,x:e.x,face:e.face,age:0,life:.7});shake=4;}
@@ -224,9 +225,18 @@ function drawFighter(f,dt){
  // Match visual stature across sheets while retaining deliberately different builds.
  const stature={klimt:1.05,hokusai:1.00,vangogh:1.14,mondrian:1.02,rothko:1.17,okeeffe:1.01,matisse:1.03,kandinsky:1.04}[f.id];
  const idleHeight=SPRITES[f.id].frames[0].h,s=255/idleHeight*stature;
- ctx.save();ctx.translate(f.x,522);ctx.fillStyle='#0a071666';ctx.beginPath();ctx.ellipse(0,0,55,10,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.translate(f.x,522);ctx.fillStyle='#0a071666';ctx.beginPath();ctx.ellipse(0,0,55-f.height*.13,10-f.height*.025,0,0,Math.PI*2);ctx.fill();
  const motion=FighterMotion.sample(f,reduceMotion);
- ctx.scale(f.face,1);ctx.translate(motion.x,motion.y);ctx.rotate(motion.angle);ctx.scale(1,motion.sy);ctx.imageSmoothingEnabled=false;
+ ctx.translate(0,-f.height);
+ ctx.scale(f.face,1);
+ if(!reduceMotion){
+   if(f.height>0){
+     const dive=f.move?.air==='heavy' && f.state==='heavy';
+     ctx.rotate(dive ? .18:clamp(f.vx*f.face/300,-1,1)*.065);
+     if(f.state==='idle')ctx.scale(1,.95);
+   }else if(f.landing)ctx.scale(1,1-f.landing*.6);
+ }
+ ctx.translate(motion.x,motion.y);ctx.rotate(motion.angle);ctx.scale(1,motion.sy);ctx.imageSmoothingEnabled=false;
  if(f.state==='dodge'&&!reduceMotion){ctx.globalAlpha=.32;ctx.drawImage(img,-r.ax*s-f.dodgeDir*f.face*35,-r.ay*s,r.w*s,r.h*s);ctx.globalAlpha=.92;}
  if(f.state==='hurt'&&Math.floor(f.t*35)%2===0)ctx.filter='brightness(1.65)';
  ctx.imageSmoothingEnabled=false;ctx.drawImage(img,-r.ax*s,-r.ay*s,r.w*s,r.h*s);ctx.filter='none';
@@ -251,7 +261,7 @@ function render(dt){
 }
 function updateHud(){
   const players = match.fighters.map((fighter, index) =>
-    (english?`Player ${index + 1}, ${ROSTER[fighter.id].name}, HP ${Math.ceil(fighter.hp)}, ${stateNames[fighter.state]}`:`玩家${index + 1}，${ROSTER[fighter.id].name}，生命值${Math.ceil(fighter.hp)}，${stateNames[fighter.state]}`)
+    (english?`Player ${index + 1}, ${ROSTER[fighter.id].name}, HP ${Math.ceil(fighter.hp)}, ${fighter.height>0?translate('腾空')+' ':''}${stateNames[fighter.state]}`:`玩家${index + 1}，${ROSTER[fighter.id].name}，生命值${Math.ceil(fighter.hp)}，${fighter.height>0?translate('腾空')+' ':''}${stateNames[fighter.state]}`)
   );
   canvas.setAttribute('aria-label', (english?`${players.join(". ")}. Round ${match.round}, ${phaseNames[match.phase]}.`:`${players.join('。')}。第 ${match.round} 回合，${phaseNames[match.phase]}。`));
  match.fighters.forEach((f,i)=>{const p=i===0?'left':'right',c=ROSTER[f.id];$(p+'Name').textContent=c.name.toUpperCase();$(p+'Name').closest('.health').style.setProperty('--fighter-color',c.color);$(p+'HP').style.width=f.hp/c.hp*100+'%';$(p+'Stamina').style.width=f.stamina+'%';$(p+'Guard').style.width=f.guard/c.guard*100+'%';$(p+'Meter').style.width=f.meter+'%';$(p+'Meter').parentElement.classList.toggle('ready',f.meter>=60);$(p+'Special').textContent=f.meter>=60?c.special.name.toUpperCase()+translate(' · 就绪'):c.special.name.toUpperCase();$(p+'Score').textContent=[0,1].map(n=>match.wins[i]>n?'●':'○').join(' ');});
@@ -274,7 +284,7 @@ function loop(now){
  else render(0);
  requestAnimationFrame(loop);
 }
-const gameCodes=new Set(['KeyA','KeyD','KeyS','KeyJ','KeyK','KeyL','Space','ArrowLeft','ArrowRight','ArrowDown','Digit0','Digit1','Digit2','Digit3','Numpad0','Numpad1','Numpad2','Numpad3']);
+const gameCodes=new Set(['KeyW','ArrowUp','KeyA','KeyD','KeyS','KeyJ','KeyK','KeyL','Space','ArrowLeft','ArrowRight','ArrowDown','Digit0','Digit1','Digit2','Digit3','Numpad0','Numpad1','Numpad2','Numpad3']);
 window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('helpDialog').open){e.preventDefault();pause();return;}if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('helpDialog').open||!$('result').hidden)return;if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='KeyR'&&!e.repeat){restartPractice();return;}
  if(e.code==='Space'&&e.target.tagName==='BUTTON')return;

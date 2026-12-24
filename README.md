@@ -16,6 +16,16 @@ npm start
 
 打开终端显示的本地地址。运行 `node --test tests/practice.test.cjs` 验证练习规则，运行 `npm test` 执行所有测试。
 
+## 跳跃战斗 · Air combat
+
+玩家一按 **W**，玩家二按 **↑**，手机点 **跳跃**，标准手柄按 **RB** 或十字键上。按住左右方向能调整落点。跳跃消耗 12 点体力，长按不会连续起跳。
+
+- 起跳后按 J 快速轻击，或在接近最高点时按 K 下劈。玩家二使用 1 和 2。每次起跳只能空中出招一次。
+- 在高处可以越过低位波浪与地面轻击。重击仍可对空，持续伤害区会在下降时命中。空中无法格挡、闪避或释放必杀。
+- 空跳落地需恢复 0.07 秒，空中出招后需恢复 0.14 秒。建议在自由练习中选站立陪练，先练原地跳重击。
+
+Jump with W (P1), ↑ (P2), Jump on touch, or RB / D-pad up. Steer left or right. Tap light shortly after takeoff or heavy near the apex for a diving strike. Each jump costs 12 stamina and allows one attack. Ground heavies can intercept you.
+
 ## 中英文与手柄
 
 右上角的 EN / 中文 按钮会重新加载游戏并结束当前对局。也可以直接打开 [本地英文版](http://127.0.0.1:5198/?lang=en) 或 [本地中文版](http://127.0.0.1:5198/?lang=zh)。请先运行 `npm start`。

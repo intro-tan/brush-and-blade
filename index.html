@@ -12,7 +12,7 @@
     <div id="pauseOverlay" class="result" hidden><p>夜色画廊</p><h1>已暂停</h1><button id="resumeButton" class="primary">继续</button></div>
     <div class="arena-bottom"><span id="arenaName">夜色画廊</span><button id="pauseButton">暂停 <kbd>Esc</kbd></button></div>
   </section>
-  <div id="touchControls" class="touch-controls" aria-label="触控按键"><div class="touch-directions"><button data-action="left" aria-label="向左移动">◀</button><button data-action="right" aria-label="向右移动">▶</button><button data-action="dodge">闪避</button></div><div class="touch-actions"><button data-action="guard">防御</button><button data-action="light">轻击</button><button data-action="heavy">重击</button><button data-action="special" class="touch-special">必杀</button></div></div>
+  <div id="touchControls" class="touch-controls" aria-label="触控按键"><div class="touch-directions"><button data-action="left" aria-label="向左移动">◀</button><button data-action="right" aria-label="向右移动">▶</button><button data-action="jump">跳跃</button><button data-action="dodge">闪避</button></div><div class="touch-actions"><button data-action="guard">防御</button><button data-action="light">轻击</button><button data-action="heavy">重击</button><button data-action="special" class="touch-special">必杀</button></div></div>
   <section id="practicePanel" aria-label="自由练习" hidden>
     <label>陪练 <select id="dummy"><option value="idle">站立</option><option value="guard">持续防御</option><option value="light">反复轻击</option></select></label>
     <label>教学 <select id="lesson"><option value="free">自由出招</option><option value="pair">轻击 → 轻击</option><option value="finish">轻击 → 重击</option></select></label>
@@ -25,7 +25,7 @@
     <div id="roster" class="roster"></div>
     <div class="fighter-notes"><div><strong id="fighterTitle">鎏金守卫</strong><span id="fighterStyle">稳守反击，用盾冲破防。</span></div><div id="moveNames" class="move-names"></div></div>
   </section>
-  <footer><div id="controlLegend"><span><kbd>A</kbd><kbd>D</kbd> 移动</span><span><kbd>J</kbd> 轻击</span><span><kbd>K</kbd> 重击</span><span><kbd>L</kbd> 必杀技</span><span><kbd>S</kbd> 防御 / 瞬按弹反</span><span><kbd>空格</kbd> 闪避</span></div><span class="footer-note">先赢两回合者胜。</span></footer>
+  <footer><div id="controlLegend"><span><kbd>A</kbd><kbd>D</kbd> 移动</span><span><kbd>W</kbd> 跳跃</span><span><kbd>J</kbd> 轻击</span><span><kbd>K</kbd> 重击</span><span><kbd>L</kbd> 必杀技</span><span><kbd>S</kbd> 防御 / 瞬按弹反</span><span><kbd>空格</kbd> 闪避</span></div><span class="footer-note">先赢两回合者胜。</span></footer>
   <p id="announcement" class="sr-only" aria-live="polite"></p>
 </main>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
@@ -37,11 +37,13 @@
   <p><b>自由练习</b>　不限时，双方锁血、自动补充必杀能量。可切换陪练动作，体力与防御仍会消耗。连续命中间隔超过 1.35 秒后重新计数。按 R 或点复位可清空记录并拉近距离。</p>
   <p><b>手柄</b>　按任意键激活标准手柄。左摇杆或方向键移动，A 轻击、X 重击、Y 必杀、B 闪避、LB 防御、Start 暂停。第二支手柄用于本地双人。</p>
   <p><b>连击教学</b>　选择站立陪练。轻击命中后向前走近，在连击计时结束前命中第二招。复位可重新挑战。</p>
+  <p><b>跳跃</b>　按 W、↑（玩家二）、触屏跳跃键或手柄 RB 起跳，配合方向控制落点。空中可轻击一次，或在高处重击下劈。地面重击可以对空。起跳消耗 12 点体力，空中不能格挡、闪避或放必杀。</p>
   <h3>键盘操作</h3>
   <table>
     <thead><tr><th>动作</th><th>玩家一</th><th>玩家二</th></tr></thead>
     <tbody>
       <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
+      <tr><td>跳跃</td><td>W</td><td>↑</td></tr>
       <tr><td>轻击</td><td>J</td><td>1</td></tr>
       <tr><td>重击</td><td>K</td><td>2</td></tr>
       <tr><td>必杀技</td><td>L</td><td>3</td></tr>

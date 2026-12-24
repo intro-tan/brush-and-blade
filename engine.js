@@ -38,7 +38,7 @@
   });
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function rng(seed){let v=seed>>>0;return()=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296;};}
-  function fighter(id,side){const c=ROSTER[id];return {id,side,x:side===0?350:930,face:side===0?1:-1,hp:c.hp,stamina:100,guard:c.guard,meter:60,state:'idle',t:0,move:null,hit:false,walk:0,guardHeld:0,parryReady:true,invincible:0,cooldown:0,stun:0,combo:0,comboTimer:0,aiTimer:0,aiAction:null,lastDamage:0};}
+  function fighter(id,side){const c=ROSTER[id];return {id,side,height:0,vy:0,vx:0,jumpHeld:false,airUsed:false,landing:0,x:side===0?350:930,face:side===0?1:-1,hp:c.hp,stamina:100,guard:c.guard,meter:60,state:'idle',t:0,move:null,hit:false,walk:0,guardHeld:0,parryReady:true,invincible:0,cooldown:0,stun:0,combo:0,comboTimer:0,aiTimer:0,aiAction:null,lastDamage:0};}
   function createMatch(left='klimt',right='hokusai',options={}){
     const practice=options.mode==='practice';
     const match=initMatch(left,right,practice?{...options,instant:true}:options);
@@ -51,13 +51,44 @@
   }
   function initMatch(left='klimt',right='hokusai',options={}){return {fighters:[fighter(left,0),fighter(right,1)],projectiles:[],fields:[],effects:[],events:[],time:75,elapsed:0,phase:options.instant?'fight':'intro',phaseTime:options.instant?0:1.6,round:1,wins:[0,0],winner:null,roundWinner:null,freeze:0,rng:rng(options.seed||417),mode:options.mode||'watch',difficulty:options.difficulty||'standard',serial:0};}
   function emit(m,type,data={}){const e={type,id:m.serial++,...data};m.events.push(e);if(m.events.length>80)m.events.shift();return e;}
+  // Feet above the floor in arena pixels. Integrate constant gravity analytically.
+  function flight(m,f,a,dt){
+    const rise=a.jump && !f.jumpHeld;
+    f.jumpHeld=!!a.jump;
+    f.landing=Math.max(0,f.landing-dt);
+    const steer=clamp(a.move||0,-1,1);
+    if(rise && !f.height && !f.landing && f.stamina>=12 &&
+       ['idle','walk','guard'].includes(f.state)){
+      f.state='idle'; f.t=0; f.guardHeld=0; f.stamina-=12;
+      f.vy=836; f.vx=steer*300; f.airUsed=false;
+      emit(m,'jump',{side:f.side,x:f.x});
+    }
+    if(!f.height && !f.vy)return;
+    if(f.state!=='hurt')f.vx+=clamp(steer*300-f.vx,-900*dt,900*dt);
+    f.x=clamp(f.x+f.vx*dt,75,1205);
+    f.height+=dt*(f.vy-1100*dt);
+    f.vy-=2200*dt;
+    if(f.height>0)return;
+    f.height=f.vy=f.vx=0;
+    f.landing=f.airUsed ? .14 : .07;
+    if(f.state!=='hurt'){f.state='idle';f.t=0;f.move=null;}
+    emit(m,'land',{side:f.side,x:f.x});
+  }
   function begin(m,f,kind){
     if(m.phase!=='fight'||!['idle','walk','guard'].includes(f.state))return false;
+    if(f.landing)return false;
+    if(f.height>0 && (f.airUsed || !['light','heavy'].includes(kind)))return false;
     if(kind==='dodge'){
       if(f.stamina<22||f.cooldown>0)return false;
       f.stamina-=22;f.state='dodge';f.t=0;f.invincible=.27;f.cooldown=.65;f.dodgeDir=f.face*(f.retreat?-1:1);emit(m,'dodge',{side:f.side});return true;
     }
-    const move=ROSTER[f.id][kind];if(!move||f.stamina<move.cost||(kind==='special'&&f.meter<60))return false;
+    let move=ROSTER[f.id][kind];if(!move||f.stamina<move.cost||(kind==='special'&&f.meter<60))return false;
+    if(f.height>0){
+      f.airUsed=true;
+      const heavy=kind==='heavy';
+      move={...move,air:kind,start:heavy ? .16 : .08,active:heavy ? .23 : .16,recovery:.22};
+      if(heavy && f.height>75)f.vy=Math.min(f.vy,0);
+    }
     f.stamina-=move.cost;if(kind==='special')f.meter-=60;
     f.state=kind;f.t=0;f.move=move;f.hit=false;f.spawned=false;if(kind==='special'&&f.id==='okeeffe')f.invincible=.16;emit(m,'swing',{side:f.side,kind});return true;
   }
@@ -76,7 +107,7 @@
       else emit(m,'block',{side:target.side,x:target.x+target.face*52});
       m.freeze=.045;return 'block';
     }
-    const armored=target.state==='heavy'&&['vangogh','rothko'].includes(target.id)&&target.t>.15&&target.move&&target.t<target.move.start;
+    const armored=!target.height&&target.state==='heavy'&&['vangogh','rothko'].includes(target.id)&&target.t>.15&&target.move&&target.t<target.move.start;
     if(!m.practice)target.hp=clamp(target.hp-move.damage,0,ROSTER[target.id].hp);
     if(!armored||target.hp===0){target.state=target.hp>0?'hurt':'ko';target.t=0;target.stun=move.damage>20?.34:.21;}
     target.x=clamp(target.x+attacker.face*(move.knock||20),75,1205);target.lastDamage=move.damage;
@@ -88,15 +119,15 @@
       // Only connected strikes count. A projectile is always a special.
       if(stats.lesson!=='free' && stats.step!==2){
         const kit=ROSTER[attacker.id];
-        const light=move===kit.light;
-        const finish=stats.lesson==='pair'?light:move===kit.heavy;
+        const light=move===kit.light || move.air==='light';
+        const finish=stats.lesson==='pair'?light:(move===kit.heavy || move.air==='heavy');
         if(stats.step===1 && attacker.combo>1 && finish) stats.step=2;
         else stats.step=light?1:0;
       }
       stats.last=move.damage;
       stats.damage=(attacker.combo===1?0:stats.damage)+move.damage;
     }
-    m.freeze=move.damage>=19?.09:.055;emit(m,'hit',{side:target.side,attacker:attacker.side,damage:move.damage,x:target.x,heavy:move.damage>=19,combo:attacker.combo});
+    m.freeze=move.damage>=19?.09:.055;emit(m,'hit',{side:target.side,attacker:attacker.side,damage:move.damage,height:target.height,x:target.x,heavy:move.damage>=19,combo:attacker.combo});
     return 'hit';
   }
   function ai(m,f,o,dt){
@@ -106,7 +137,11 @@
     const r=m.rng();f.aiTimer=.075+m.rng()*.11;
     const incoming=(['light','heavy','special'].includes(o.state)&&o.move&&o.t<o.move.start+.08&&distance<o.move.range+50)||m.projectiles.some(p=>p.owner!==f.side&&Math.abs(p.x-f.x)<180)||m.fields.some(p=>p.owner!==f.side&&Math.abs(p.x-f.x)<125);
     let a={};
-    if(incoming&&r<(m.difficulty==='easy'?.25:m.difficulty==='hard'?.83:.58)){
+    if(f.height>0){
+      a={move:distance>110?toward:0,heavy:f.vy<150&&distance<170};
+    } else if(!incoming && distance>190 && distance<315 && f.stamina>42 && r<.13){
+      a={jump:true,move:toward};
+    } else if(incoming&&r<(m.difficulty==='easy'?.25:m.difficulty==='hard'?.83:.58)){
       a=m.rng()<.78?{guard:true}:{move:-toward,dodge:true};f.aiTimer=.18+m.rng()*.22;
     } else if(distance>c.light.range*.84){a={move:toward};if(distance>290&&f.meter>=60&&f.id==='hokusai'&&r<.3)a.special=true;}
     else if(f.id==='hokusai'&&distance<155&&r<.55){a={move:-toward};if(f.meter>=60&&r>.32)a.special=true;}
@@ -121,6 +156,7 @@
     if(a.hp===0&&b.hp===0)winner=-1;else if(a.hp===0)winner=1;else if(b.hp===0)winner=0;
     else if(m.time<=0){const p=a.hp/ROSTER[a.id].hp,q=b.hp/ROSTER[b.id].hp;winner=Math.abs(p-q)<.00001?-1:p>q?0:1;}
     if(winner===null)return;
+    for(const f of m.fighters)f.height=f.vx=f.vy=f.landing=0;
     m.roundWinner=winner;if(winner>=0)m.wins[winner]++;
     for(const f of m.fighters)if(f.hp>0){f.state='idle';f.move=null;f.t=0;}
     m.phase='roundover';m.phaseTime=2.7;m.projectiles=[];m.fields=[];emit(m,'roundover',{winner});
@@ -145,12 +181,13 @@
       for(const f of m.fighters) f.meter=100;
     }
     const actual=m.fighters.map((f,i)=>((m.mode==='watch')||(m.mode==='play'&&i===1))?ai(m,f,m.fighters[1-i],dt):(inputs[i]||{}));
+    m.fighters.forEach((f,i)=>flight(m,f,actual[i],dt));
     m.fighters.forEach((f,i)=>{
       const c=ROSTER[f.id],o=m.fighters[1-i],a=actual[i];
       f.cooldown=Math.max(0,f.cooldown-dt);f.invincible=Math.max(0,f.invincible-dt);f.t+=dt;
       if(['idle','walk','guard'].includes(f.state))f.face=o.x>=f.x?1:-1;
       const resting=['idle','walk'].includes(f.state);
-      if(resting){f.stamina=clamp(f.stamina+dt*23,0,100);f.guard=clamp(f.guard+dt*21,0,c.guard);}
+      if(resting && !f.height && !f.landing){f.stamina=clamp(f.stamina+dt*23,0,100);f.guard=clamp(f.guard+dt*21,0,c.guard);}
       if(f.state==='hurt'){if(f.t>=f.stun){f.state='idle';f.t=0;f.invincible=Math.max(f.invincible,.11);}return;}
       if(f.state==='ko')return;
       if(f.state==='dodge'){f.x=clamp(f.x+f.dodgeDir*440*dt,75,1205);if(f.t>.34){f.state='idle';f.t=0;}return;}
@@ -165,6 +202,12 @@
           }
         }
         if(f.t>move.start+move.active+move.recovery){f.state='idle';f.move=null;f.t=0;}
+        return;
+      }
+      if(f.landing)return;
+      if(f.height>0){
+        if(a.heavy && begin(m,f,'heavy'))return;
+        if(a.light)begin(m,f,'light');
         return;
       }
       f.retreat=(a.move||0)*f.face<0;
@@ -186,6 +229,9 @@
       if(!['light','heavy','special'].includes(f.state)||f.hit||!f.move)continue;
       const move=f.move;
       if(move.projectile||(f.state==='special'&&f.id==='rothko')||f.t<move.start||f.t>move.start+move.active)continue;
+      // Ground heavies can intercept at the apex.
+      const reach=move.air ? (f.state==='heavy'?175:137) : (f.state==='heavy'?175:95);
+      if(Math.abs(o.height-f.height)>reach)continue;
       if((o.x-f.x)*f.face>=0&&Math.abs(o.x-f.x)<=move.range){f.hit=true;impacts.push([f,o,move]);}
     }
     for(const [f,o,move] of impacts)hurt(m,f,o,move);
@@ -193,14 +239,15 @@
       const old=p.x;p.age+=dt;p.hitCooldown=Math.max(0,p.hitCooldown-dt);
       const reverse=p.kind==='kandinsky'&&p.age>.82?-1:1;
       p.x+=p.face*(p.kind==='kandinsky'?350:430)*reverse*dt;p.life-=dt;const o=m.fighters[1-p.owner];
-      if(p.hitCooldown<=0&&o.x>=Math.min(old,p.x)-40&&o.x<=Math.max(old,p.x)+40){hurt(m,m.fighters[p.owner],o,p.move,true);if(p.kind==='kandinsky')p.hitCooldown=.55;else p.life=0;}
+      if(o.height<=(p.kind==='kandinsky'?130:90)&&p.hitCooldown<=0&&o.x>=Math.min(old,p.x)-40&&o.x<=Math.max(old,p.x)+40){hurt(m,m.fighters[p.owner],o,p.move,true);if(p.kind==='kandinsky')p.hitCooldown=.55;else p.life=0;}
     }
     m.projectiles=m.projectiles.filter(p=>p.life>0&&p.x>0&&p.x<1280);
-    for(const field of m.fields){field.age+=dt;field.life-=dt;const o=m.fighters[1-field.owner];if(field.age>.18&&!field.hit&&Math.abs(o.x-field.x)<105){const result=hurt(m,m.fighters[field.owner],o,field.move,true);if(result!=='evade')field.hit=true;}}
+    for(const field of m.fields){field.age+=dt;field.life-=dt;const o=m.fighters[1-field.owner];if(o.height<=100&&field.age>.18&&!field.hit&&Math.abs(o.x-field.x)<105){const result=hurt(m,m.fighters[field.owner],o,field.move,true);if(result!=='evade')field.hit=true;}}
     m.fields=m.fields.filter(p=>p.life>0);
     if(!m.practice)resolveRound(m);
   }
   function pose(f){
+    if(f.height>0&&f.state==='idle')return f.vy>0?1:2;
     if(f.state==='idle')return 0;
     if(f.state==='walk')return Math.floor(f.walk*8)%2+1;
     if(f.state==='guard')return 8;

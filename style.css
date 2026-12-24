@@ -66,3 +66,12 @@ dialog td, dialog th { padding: 5px 0; border-bottom: 1px solid var(--rule); }
   #coach { order:4; }
   :lang(en) .touch-controls button { font-size:11px; padding-inline:2px; }
 }
+
+.touch-controls button[data-action="jump"] { color:var(--gold); border-color:#a68a59; }
+@media(max-width:760px), (pointer:coarse) {
+  .touch-controls .touch-directions, .touch-controls .touch-actions { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+  .touch-controls button { min-width:0; margin:0; padding-inline:0; min-height:48px; touch-action:none; }
+}
+@media(max-width:370px) {
+  .touch-controls .touch-directions, .touch-controls .touch-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

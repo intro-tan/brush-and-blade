@@ -1,6 +1,9 @@
 // Static text is localized once before game.js captures the control legend.
 const Locale = (() => {
   const translations = {
+  "跳跃": "Jump",
+  "腾空": "Airborne",
+  "按 W、↑（玩家二）、触屏跳跃键或手柄 RB 起跳，配合方向控制落点。空中可轻击一次，或在高处重击下劈。地面重击可以对空。起跳消耗 12 点体力，空中不能格挡、闪避或放必杀。": "Press W, ↑ (P2), Jump on touch, or RB on a gamepad. Steer in flight. Use one light strike or a diving heavy near the apex. Ground heavies intercept jumps. Takeoff costs 12 stamina. No guarding, dodging or specials in the air.",
   "八位画家化身像素骑士，在夜色画廊中单挑、闯关或观战。": "Eight artist knights duel in a moonlit gallery.",
   "画笔与利刃 · 画廊比武大会": "Brush & Blade · Gallery Duel",
   "画笔": "Brush",
@@ -156,8 +159,8 @@ const Locale = (() => {
   "暂停 <kbd>Esc</kbd>": "Pause <kbd>Esc</kbd>",
   " 对阵 ": " vs ",
   "正在观看电脑对战。切换至单人对决，选好骑士后点「开始对战」。": "Watching CPU play. Choose Solo and press Fight to play.",
-  "<span>玩家一　A/D 移动 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>": "<span>P1 A/D move · J/K/L light, heavy, special · S guard · Space dodge</span>",
-  "<span>玩家二　←/→ 移动 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>": "<span>P2 ←/→ move · 1/2/3 light, heavy, special · ↓ guard · 0 dodge</span>",
+  "<span>玩家一　A/D 移动 · W 跳跃 · J/K/L 轻击、重击、必杀 · S 防御 · 空格闪避</span>": "<span>P1 A/D move · W jump · J/K/L light, heavy, special · S guard · Space dodge</span>",
+  "<span>玩家二　←/→ 移动 · ↑ 跳跃 · 1/2/3 轻击、重击、必杀 · ↓ 防御 · 0 闪避</span>": "<span>P2 ←/→ move · ↑ jump · 1/2/3 light, heavy, special · ↓ guard · 0 dodge</span>",
   "继续 <kbd>Esc</kbd>": "Resume <kbd>Esc</kbd>",
   " 连击": " hits",
   "弹反": "Parry",

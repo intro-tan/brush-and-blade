@@ -7,14 +7,14 @@
     return {
       move: Number(pressed(15) || axis > .35) - Number(pressed(14) || axis < -.35),
       light: pressed(0), heavy: pressed(2), special: pressed(3),
-      dodge: pressed(1), guard: pressed(4), pause: pressed(9)
+      jump: pressed(5) || pressed(12), dodge: pressed(1), guard: pressed(4), pause: pressed(9)
     };
   }
 
   function combine(input, pad) {
     if (!pad) return input;
     const result = {...input, move: input.move || pad.move || 0};
-    for (const key of ['light','heavy','special','guard','dodge'])
+    for (const key of ['light','heavy','special','guard','dodge','jump'])
       result[key] = !!(input[key] || pad[key]);
     return result;
   }
